@@ -1,0 +1,59 @@
+# Gleisgeist stack.
+#
+#   cp deploy/example.env deploy/.env   # then set POSTGRES_PASSWORD
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+#
+# DB API credentials are read from $GLEISGEIST_DB_ENV (default ~/.config/gleisgeist/db.env).
+
+name: gleisgeist
+
+x-gleisgeist: &gleisgeist
+  build:
+    context: ..
+  image: gleisgeist:local
+  env_file:
+    - ${GLEISGEIST_DB_ENV:-${HOME}/.config/gleisgeist/db.env}
+  environment:
+    GLEISGEIST_DATABASE_URL: postgres://gleisgeist:${POSTGRES_PASSWORD}@db:5432/gleisgeist?sslmode=disable
+
+services:
+  db:
+    image: timescale/timescaledb:latest-pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gleisgeist
+      POSTGRES_USER: gleisgeist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    ports:
+      # Local access only (development, psql, research exports).
+      - "127.0.0.1:${GLEISGEIST_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gleisgeist -d gleisgeist"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: applies pending migrations, then exits.
+  migrate:
+    <<: *gleisgeist
+    restart: "no"
+    command: ["migrate", "up"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # One-shot: loads the station scope, enriched from DB StaDa, then exits.
+  stations-sync:
+    <<: *gleisgeist
+    restart: "no"
+    command: ["stations", "sync"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Phase 1 adds the long-running collector here.
+
+volumes:
+  db-data:

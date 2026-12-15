@@ -1,0 +1,48 @@
+# Gleisgeist collection scope.
+#
+# Every station Gleisgeist observes. DB stations are identified by their EVA number; name, IFOPT id,
+# StaDa number, RIL100 code and coordinates are filled in from DB StaDa by `gleisgeist stations sync`.
+# Stations without an EVA number (Stadtbahn stops) carry their IFOPT id directly. The IFOPT id is also
+# the VVS stop id (e.g. de:08111:6115 = VVS 5006115).
+#
+# Tiers (see docs/PLAN.md, "Collection scope"):
+#   corridor  - the commute corridor Nürtingen - Stuttgart Hbf, polled most often
+#   hbf       - Stuttgart Hbf, all modes (Hbf stress index)
+#   lastmile  - Stadtbahn stops for the last mile
+#   fullrun   - remaining stops of MEX 12, MEX 18 and RE 6 between Heilbronn and Tübingen
+#
+# The full runs were derived from OpenBoards via-stop lists on 2026-12-15.
+
+stations:
+  # Corridor
+  - {key: nuertingen,          eva: 8004488, tiers: [corridor]}
+  - {key: oberboihingen,       eva: 8004517, tiers: [corridor]}
+  - {key: wendlingen,          eva: 8006331, tiers: [corridor]}
+  - {key: plochingen,          eva: 8000302, tiers: [corridor]}
+  - {key: esslingen,           eva: 8001920, tiers: [corridor]}
+  - {key: bad-cannstatt,       eva: 8005769, tiers: [corridor]}
+  - {key: stuttgart-hbf,       eva: 8000096, tiers: [corridor, hbf]}
+
+  # Stadtbahn
+  - {key: hauptbahnhof-klett,  name: "Hauptbahnhof (Arnulf-Klett-Platz)", ifopt: "de:08111:6112", tiers: [hbf, lastmile]}
+  - {key: dobelstrasse,        name: "Dobelstraße",                       ifopt: "de:08111:159",  tiers: [lastmile]}
+
+  # Full runs, south (Nürtingen - Tübingen)
+  - {key: bempflingen,             eva: 8000865, tiers: [fullrun]}
+  - {key: metzingen,               eva: 8004009, tiers: [fullrun]}
+  - {key: reutlingen-hbf,          eva: 8000314, tiers: [fullrun]}
+  - {key: reutlingen-sondelfingen, eva: 8005054, tiers: [fullrun]}
+  - {key: wannweil,                eva: 8006203, tiers: [fullrun]}
+  - {key: kirchentellinsfurt,      eva: 8003272, tiers: [fullrun]}
+  - {key: tuebingen-lustnau,       eva: 8005918, tiers: [fullrun]}
+  - {key: tuebingen-hbf,           eva: 8000141, tiers: [fullrun]}
+
+  # Full runs, north (Stuttgart - Heilbronn)
+  - {key: ludwigsburg,             eva: 8000235, tiers: [fullrun]}
+  - {key: bietigheim-bissingen,    eva: 8000038, tiers: [fullrun]}
+  - {key: besigheim,               eva: 8000925, tiers: [fullrun]}
+  - {key: walheim,                 eva: 8006171, tiers: [fullrun]}
+  - {key: kirchheim-neckar,        eva: 8003278, tiers: [fullrun]}
+  - {key: lauffen,                 eva: 8003588, tiers: [fullrun]}
+  - {key: nordheim,                eva: 8004458, tiers: [fullrun]}
+  - {key: heilbronn-hbf,           eva: 8000157, tiers: [fullrun]}

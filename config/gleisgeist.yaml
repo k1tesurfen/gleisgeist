@@ -1,0 +1,20 @@
+# Gleisgeist configuration. No secrets in this file.
+#
+# Secrets come from the environment:
+#   GLEISGEIST_DATABASE_URL  postgres connection string
+#   DB_CLIENT_ID, DB_API_KEY DB API Marketplace credentials
+
+timezone: Europe/Berlin
+
+# Relative paths are resolved against the directory of this file.
+stations_file: stations.yaml
+
+http:
+  user_agent: "gleisgeist (personal commute monitor; https://github.com/k1tesurfen/gleisgeist)"
+  timeout: 15s
+
+sources:
+  db:
+    base_url: https://apis.deutschebahn.com/db-api-marketplace/apis
+    # Minimum interval between two requests to the same DB API.
+    min_interval: 1s
