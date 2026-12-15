@@ -1,0 +1,15 @@
+# Personal profile. Copy to config/profile.yaml (git-ignored) and adjust.
+# Everything personal lives here, never in the public repository.
+
+home: nuertingen          # station key of the home station
+work: dobelstrasse        # station key of the work stop
+
+# Walking time from the door to the platform, per station key.
+walk_to_platform:
+  nuertingen: 10m
+  dobelstrasse: 5m
+
+# Travel windows (local time, weekdays). Notifications only fire inside them.
+windows:
+  to_work: {from: "06:00", to: "10:00", usual: "07:30"}
+  to_home: {from: "16:00", to: "19:00", usual: "17:00"}

@@ -17,7 +17,7 @@ func TestLoadRepositoryConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.HTTP.Timeout.D() != 15*time.Second {
+	if c.HTTP.Timeout.D() != 20*time.Second {
 		t.Errorf("timeout = %v", c.HTTP.Timeout.D())
 	}
 	if c.Location.String() != "Europe/Berlin" {
@@ -87,5 +87,50 @@ func TestValidateScope(t *testing.T) {
 	}
 	if err := ValidateScope([]ScopeStation{ok, {Key: "dobelstrasse", Name: "Dobelstraße", IFOPT: "de:08111:159", Tiers: []string{TierLastMile}}}); err != nil {
 		t.Errorf("valid scope rejected: %v", err)
+	}
+}
+
+func TestHighWindows(t *testing.T) {
+	c, err := Load("../../config/gleisgeist.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc := c.Location
+	cases := []struct {
+		t    time.Time
+		high bool
+	}{
+		{time.Date(2026, 12, 16, 5, 29, 0, 0, loc), false}, // Wednesday
+		{time.Date(2026, 12, 16, 5, 30, 0, 0, loc), true},
+		{time.Date(2026, 12, 16, 10, 30, 0, 0, loc), false},
+		{time.Date(2026, 12, 16, 17, 0, 0, 0, loc), true},
+		{time.Date(2026, 12, 19, 7, 0, 0, 0, loc), false}, // Saturday
+	}
+	for _, tc := range cases {
+		if got := c.Collector.IsHigh(tc.t); got != tc.high {
+			t.Errorf("IsHigh(%v) = %v", tc.t, got)
+		}
+	}
+	if len(c.Collector.DBTiers["corridor"].Windows) != 4 {
+		t.Errorf("corridor windows = %v", c.Collector.DBTiers["corridor"].Windows)
+	}
+}
+
+func TestProfileDefaultsAndWindows(t *testing.T) {
+	p, err := LoadProfile(filepath.Join(t.TempDir(), "missing.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Home != "nuertingen" || p.Work != "dobelstrasse" {
+		t.Errorf("defaults = %+v", p)
+	}
+	loc, _ := time.LoadLocation("Europe/Berlin")
+	if p.ActiveDirection(time.Date(2026, 12, 16, 7, 0, 0, 0, loc)) != ToWork ||
+		p.ActiveDirection(time.Date(2026, 12, 16, 17, 0, 0, 0, loc)) != ToHome ||
+		p.ActiveDirection(time.Date(2026, 12, 16, 12, 0, 0, 0, loc)) != "" {
+		t.Error("windows not applied")
+	}
+	if _, err := LoadProfile("../../config/profile.example.yaml"); err != nil {
+		t.Errorf("example profile invalid: %v", err)
 	}
 }

@@ -1,0 +1,743 @@
+{
+ "version": "11.0.6.72",
+ "stopEvents": [
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:2:3",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Gleis 3",
+    "type": "platform",
+    "pointType": "TRACK",
+    "coord": [
+     754916.0,
+     3513382.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "2",
+     "platform": "3",
+     "platformName": "Gleis 3",
+     "plannedPlatformName": "Gleis 3"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:16:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:16:00Z",
+   "departureTimeEstimated": "2026-12-15T23:18:06Z",
+   "transportation": {
+    "id": "vvs:20012: :R:j27",
+    "name": "Stadtbahn U12",
+    "disassembledName": "U12",
+    "number": "U12",
+    "description": "Dürrlewang - Hauptbahnhof - Remseck",
+    "product": {
+     "id": 2,
+     "class": 3,
+     "name": "Stadtbahn",
+     "iconId": 1
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5003573",
+     "name": "Remseck Neckargröningen",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 553,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:20012_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5002613",
+     "name": "Dürrlewang",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-11-12T09:30:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-28977",
+     "version": 666,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "url": "http://noHost",
+       "content": "Von Freitag, 13. November 2026, ab etwa 10:00 Uhr wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang über die Große Schalterhalle wieder geöffnet. Mit der Öffnung verkürzt si",
+       "subtitle": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "title": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "htmlText": "<div>\n<div><strong>Von Freitag, 13. November 2026, ab etwa 10:00 Uhr</strong> wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang aus der Klett-Passage &uuml;ber die <strong>G",
+       "smsText": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/lBejO.pdf",
+         "virtPath": "https://ems.vvs.de/s/lBejO.pdf",
+         "linkText": "Haltestellenkarte Hauptbahnhof ab 13.11.2026",
+         "linkTarget": "_blank",
+         "size": 1026308
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "153855-00100-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  },
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:4:1",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Gleis 1",
+    "type": "platform",
+    "pointType": "TRACK",
+    "coord": [
+     754902.0,
+     3513392.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "4",
+     "platform": "1",
+     "platformName": "Gleis 1",
+     "plannedPlatformName": "Gleis 1"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:17:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:17:00Z",
+   "departureTimeEstimated": "2026-12-15T23:17:18Z",
+   "transportation": {
+    "id": "vvs:20009: :H:j27",
+    "name": "Stadtbahn U9",
+    "disassembledName": "U9",
+    "number": "U9",
+    "description": "Hedelfingen - Hauptbahnhof - Vogelsang (-Botnang)",
+    "product": {
+     "id": 2,
+     "class": 3,
+     "name": "Stadtbahn",
+     "iconId": 1
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5000217",
+     "name": "Vogelsang",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 193,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:20009_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5000227",
+     "name": "Hedelfingen",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-11-12T09:30:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-28977",
+     "version": 666,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "url": "http://noHost",
+       "content": "Von Freitag, 13. November 2026, ab etwa 10:00 Uhr wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang über die Große Schalterhalle wieder geöffnet. Mit der Öffnung verkürzt si",
+       "subtitle": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "title": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "htmlText": "<div>\n<div><strong>Von Freitag, 13. November 2026, ab etwa 10:00 Uhr</strong> wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang aus der Klett-Passage &uuml;ber die <strong>G",
+       "smsText": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/lBejO.pdf",
+         "virtPath": "https://ems.vvs.de/s/lBejO.pdf",
+         "linkText": "Haltestellenkarte Hauptbahnhof ab 13.11.2026",
+         "linkTarget": "_blank",
+         "size": 1026308
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "153281-00100-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  },
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:1:4",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Gleis 4",
+    "type": "platform",
+    "pointType": "TRACK",
+    "coord": [
+     754920.0,
+     3513379.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "1",
+     "platform": "4",
+     "platformName": "Gleis 4",
+     "plannedPlatformName": "Gleis 4"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:17:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:17:00Z",
+   "departureTimeEstimated": "2026-12-15T23:17:18Z",
+   "transportation": {
+    "id": "vvs:20012: :H:j27",
+    "name": "Stadtbahn U12",
+    "disassembledName": "U12",
+    "number": "U12",
+    "description": "Remseck - Hauptbahnhof - Dürrlewang",
+    "product": {
+     "id": 2,
+     "class": 3,
+     "name": "Stadtbahn",
+     "iconId": 1
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5002613",
+     "name": "Dürrlewang",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 268,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:20012_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5003573",
+     "name": "Neckargröningen Remseck",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-11-12T09:30:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-28977",
+     "version": 666,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "url": "http://noHost",
+       "content": "Von Freitag, 13. November 2026, ab etwa 10:00 Uhr wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang über die Große Schalterhalle wieder geöffnet. Mit der Öffnung verkürzt si",
+       "subtitle": "Stuttgart-Mitte: Am Hauptbahnhof Große Schalterhalle geöffnet, Mittlerer Treppenaufgang auf Bahnhofsseite geschlossen",
+       "title": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "htmlText": "<div>\n<div><strong>Von Freitag, 13. November 2026, ab etwa 10:00 Uhr</strong> wird an der Haltestelle Hauptbahnhof (Arnulf-Klett-Platz) der Treppenaufgang aus der Klett-Passage &uuml;ber die <strong>G",
+       "smsText": "Linien U1, U5, U6, U7, U9, U11, U12, U15, 40, 42, 44, 47, N2, N3, N4",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/lBejO.pdf",
+         "virtPath": "https://ems.vvs.de/s/lBejO.pdf",
+         "linkText": "Haltestellenkarte Hauptbahnhof ab 13.11.2026",
+         "linkTarget": "_blank",
+         "size": 1026308
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "153818-00100-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  },
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:6:5",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Pos. 2",
+    "type": "platform",
+    "pointType": "POSITION",
+    "coord": [
+     754901.0,
+     3513385.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "6",
+     "platform": "2",
+     "platformName": "Pos. 2",
+     "plannedPlatformName": "Pos. 2"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:18:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:18:00Z",
+   "departureTimeEstimated": "2026-12-15T23:18:00Z",
+   "transportation": {
+    "id": "vvs:30044: :R:j27",
+    "name": "Bus 44",
+    "disassembledName": "44",
+    "number": "44",
+    "description": "Westbahnhof - Hauptbahnhof - Killesberg",
+    "product": {
+     "id": 5,
+     "class": 5,
+     "name": "Bus",
+     "iconId": 3
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5002235",
+     "name": "Killesberg",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 240,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:30044_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5006249",
+     "name": "Westbahnhof",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-12-02T13:21:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-29362",
+     "version": 572,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart: Änderungen zum Fahrplanwechsel",
+       "url": "http://noHost",
+       "content": "Ab Sonntag, 13. Dezember 2026, gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.\n \nAm Samstagmorgen werden die Fahrzeiten der Linie 44 ang",
+       "subtitle": "Stuttgart: Änderungen zum Fahrplanwechsel",
+       "title": "Linie 44",
+       "htmlText": "<div><strong>Ab Sonntag, 13. Dezember 2026,</strong> gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.</div>\n<div>&nbsp;</div>\n<div>Am Sam",
+       "smsText": "Linie 44",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/IlCB2",
+         "virtPath": "https://ems.vvs.de/s/IlCB2",
+         "linkText": "Busliniennetzplan 2027",
+         "linkTarget": "_blank",
+         "size": 2144961
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "158553-01002-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  },
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:6:3",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Pos. 1",
+    "type": "platform",
+    "pointType": "POSITION",
+    "coord": [
+     754884.0,
+     3513369.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "6",
+     "platform": "1",
+     "platformName": "Pos. 1",
+     "plannedPlatformName": "Pos. 1"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:18:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:18:00Z",
+   "departureTimeEstimated": "2026-12-15T23:18:00Z",
+   "transportation": {
+    "id": "vvs:30042: :H:j27",
+    "name": "Bus 42",
+    "disassembledName": "42",
+    "number": "42",
+    "description": "Schlossplatz - Hauptbahnhof - Erwin-Schoettle-Platz",
+    "product": {
+     "id": 5,
+     "class": 5,
+     "name": "Bus",
+     "iconId": 3
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5006017",
+     "name": "Erwin-Schoettle-Platz",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 284,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:30042_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5006022",
+     "name": "Schlossplatz",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-12-02T13:08:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-29361",
+     "version": 5433,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart: Änderungen zum Fahrplanwechsel",
+       "url": "http://noHost",
+       "content": "Ab Sonntag, 13. Dezember 2026, gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.\n \nEs kommt bei der Linie 42 zu geringfügigen Anpassungen ",
+       "subtitle": "Stuttgart: Änderungen zum Fahrplanwechsel",
+       "title": "Linie 42",
+       "htmlText": "<div><strong>Ab Sonntag, 13. Dezember 2026,</strong> gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.</div>\n<div>&nbsp;</div>\n<div>Es kom",
+       "smsText": "Linie 42",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/U1HID.pdf",
+         "virtPath": "https://ems.vvs.de/s/U1HID.pdf",
+         "linkText": "Busliniennetzplan 2027",
+         "linkTarget": "_blank",
+         "size": 2144961
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "158300-01002-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  },
+  {
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "isRealtimeControlled": true,
+   "location": {
+    "id": "de:08111:6112:2:2",
+    "isGlobalId": true,
+    "name": "Hauptbahnhof (A.-Klett-Platz)",
+    "disassembledName": "Gleis 2",
+    "type": "platform",
+    "pointType": "TRACK",
+    "coord": [
+     754905.0,
+     3513390.0
+    ],
+    "properties": {
+     "stopId": "5006112",
+     "area": "2",
+     "platform": "2",
+     "platformName": "Gleis 2",
+     "plannedPlatformName": "Gleis 2"
+    },
+    "parent": {
+     "id": "de:08111:6112",
+     "isGlobalId": true,
+     "name": "Hauptbahnhof (A.-Klett-Platz)",
+     "type": "stop",
+     "parent": {
+      "id": "placeID:8111000:51",
+      "name": "Stuttgart",
+      "type": "locality"
+     },
+     "properties": {
+      "stopId": "5006112"
+     }
+    }
+   },
+   "departureTimePlanned": "2026-12-15T23:19:00Z",
+   "departureTimeBaseTimetable": "2026-12-15T23:19:00Z",
+   "departureTimeEstimated": "2026-12-15T23:19:36Z",
+   "transportation": {
+    "id": "vvs:20001: :R:j27",
+    "name": "Stadtbahn U1",
+    "disassembledName": "U1",
+    "number": "U1",
+    "description": "Heslach Vogelrain - Hauptbahnhof - Fellbach",
+    "product": {
+     "id": 2,
+     "class": 3,
+     "name": "Stadtbahn",
+     "iconId": 1
+    },
+    "operator": {
+     "id": "01",
+     "name": "SSB"
+    },
+    "destination": {
+     "id": "5000039",
+     "name": "Fellbach Lutherkirche",
+     "type": "stop"
+    },
+    "properties": {
+     "isTTB": true,
+     "isSTT": true,
+     "isROP": true,
+     "tripCode": 269,
+     "lineDisplay": "LINE",
+     "globalId": "de:vvs:20001_:",
+     "OperatorURL": "www.ssb-ag.de/kontakt",
+     "attributes": [
+      "PLAN_LOWFLOORVEHICLE"
+     ]
+    },
+    "origin": {
+     "id": "5000043",
+     "name": "Heslach Vogelrain",
+     "type": "stop"
+    }
+   },
+   "infos": [
+    {
+     "timestamps": {
+      "creation": "2026-12-02T10:34:00Z"
+     },
+     "priority": "normal",
+     "id": "ems-29352",
+     "version": 173,
+     "type": "lineInfo",
+     "properties": {
+      "publisher": "ems.comm.addinfo",
+      "infoType": "lineInfo",
+      "timetableChange": "lines"
+     },
+     "infoLinks": [
+      {
+       "urlText": "Stuttgart/Fellbach: Änderungen zum Fahrplanwechsel",
+       "url": "http://noHost",
+       "content": "Ab Sonntag, 13. Dezember 2026, gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.\n \nIm kommenden Jahr bietet die Linie U1 deutlich mehr Kap",
+       "subtitle": "Stuttgart/Fellbach: Änderungen zum Fahrplanwechsel",
+       "title": "Linie U1",
+       "htmlText": "<div><strong>Ab Sonntag, 13. Dezember 2026,</strong> gilt der neue Jahresfahrplan 2027 der SSB. Auf vielen Linien wird unser Angebot weiter optimiert und ausgebaut.</div>\n<div>&nbsp;</div>\n<div>\n<div>",
+       "smsText": "Linie U1",
+       "attachments": [
+        {
+         "ID": "0",
+         "type": "application/pdf",
+         "path": "https://ems.vvs.de/s/NtQHz",
+         "virtPath": "https://ems.vvs.de/s/NtQHz",
+         "linkText": "Stadtbahn-Liniennetzplan 2027",
+         "linkTarget": "_blank",
+         "size": 857895
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "AVMSTripID": "152010-00100-1",
+    "PlanLowFloorVehicle": "1"
+   }
+  }
+ ]
+}

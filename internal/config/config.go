@@ -51,7 +51,16 @@ type Config struct {
 			BaseURL     string   `yaml:"base_url"`
 			MinInterval Duration `yaml:"min_interval"`
 		} `yaml:"db"`
+		VVS struct {
+			BaseURL     string   `yaml:"base_url"`
+			MinInterval Duration `yaml:"min_interval"`
+		} `yaml:"vvs"`
 	} `yaml:"sources"`
+	Collector Collector `yaml:"collector"`
+	Server    Server    `yaml:"server"`
+	Network   Network   `yaml:"network"`
+	// ProfileFile is the personal profile (git-ignored). Optional.
+	ProfileFile string `yaml:"profile_file"`
 
 	// Filled from the environment.
 	DatabaseURL string `yaml:"-"`
@@ -75,6 +84,19 @@ func Load(path string) (*Config, error) {
 	c.applyDefaults()
 	if c.StationsFile != "" && !filepath.IsAbs(c.StationsFile) {
 		c.StationsFile = filepath.Join(filepath.Dir(path), c.StationsFile)
+	}
+	if c.ProfileFile != "" && !filepath.IsAbs(c.ProfileFile) {
+		c.ProfileFile = filepath.Join(filepath.Dir(path), c.ProfileFile)
+	}
+	if err := c.Collector.validate(); err != nil {
+		return nil, fmt.Errorf("config %s: collector: %w", path, err)
+	}
+	// Deployment overrides (Docker): listen address and profile location.
+	if v := os.Getenv("GLEISGEIST_LISTEN"); v != "" {
+		c.Server.Listen = v
+	}
+	if v := os.Getenv("GLEISGEIST_PROFILE"); v != "" {
+		c.ProfileFile = v
 	}
 	c.DatabaseURL = os.Getenv(EnvDatabaseURL)
 	c.DBClientID = os.Getenv(EnvDBClientID)
@@ -106,6 +128,34 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Sources.DB.MinInterval == 0 {
 		c.Sources.DB.MinInterval = Duration(time.Second)
+	}
+	if c.Sources.VVS.BaseURL == "" {
+		c.Sources.VVS.BaseURL = "https://www3.vvs.de"
+	}
+	if c.Sources.VVS.MinInterval == 0 {
+		c.Sources.VVS.MinInterval = Duration(2 * time.Second)
+	}
+	cc := &c.Collector
+	if cc.VVSDepartures.High == 0 {
+		cc.VVSDepartures.High = Duration(time.Minute)
+	}
+	if cc.VVSDepartures.Low == 0 {
+		cc.VVSDepartures.Low = Duration(10 * time.Minute)
+	}
+	if cc.VVSDisruptions == 0 {
+		cc.VVSDisruptions = Duration(5 * time.Minute)
+	}
+	if cc.Boost.Interval == 0 {
+		cc.Boost.Interval = Duration(20 * time.Second)
+	}
+	if cc.Boost.Duration == 0 {
+		cc.Boost.Duration = Duration(10 * time.Minute)
+	}
+	if c.Network.DefaultTransfer == 0 {
+		c.Network.DefaultTransfer = Duration(2 * time.Minute)
+	}
+	if c.Server.Listen == "" {
+		c.Server.Listen = "127.0.0.1:8080"
 	}
 }
 

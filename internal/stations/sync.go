@@ -95,3 +95,33 @@ func Upsert(ctx context.Context, pool *pgxpool.Pool, rows []Row) error {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// Info is a station as the rest of the system uses it.
+type Info struct {
+	Key   string   `json:"key"`
+	Name  string   `json:"name"`
+	EVA   int      `json:"eva,omitempty"`
+	IFOPT string   `json:"ifopt,omitempty"`
+	Tiers []string `json:"tiers"`
+	Lat   *float64 `json:"lat,omitempty"`
+	Lon   *float64 `json:"lon,omitempty"`
+}
+
+// List returns the stations that are in the scope (non-empty tiers), ordered as inserted.
+func List(ctx context.Context, pool *pgxpool.Pool) ([]Info, error) {
+	rows, err := pool.Query(ctx, `SELECT key, name, COALESCE(eva, 0), COALESCE(ifopt, ''), tiers, lat, lon
+		FROM station WHERE tiers <> '{}' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Info
+	for rows.Next() {
+		var s Info
+		if err := rows.Scan(&s.Key, &s.Name, &s.EVA, &s.IFOPT, &s.Tiers, &s.Lat, &s.Lon); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}

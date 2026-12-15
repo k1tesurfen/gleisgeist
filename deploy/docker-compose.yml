@@ -1,7 +1,10 @@
 # Gleisgeist stack.
 #
-#   cp deploy/example.env deploy/.env   # then set POSTGRES_PASSWORD
-#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+#   cp deploy/example.env deploy/.env   # then set POSTGRES_PASSWORD (and GLEISGEIST_API_BIND on a server)
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+#
+# Maintenance commands run in a one-off container, e.g.:
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm gleisgeist migrate status
 #
 # DB API credentials are read from $GLEISGEIST_DB_ENV (default ~/.config/gleisgeist/db.env).
 
@@ -35,25 +38,28 @@ services:
       timeout: 3s
       retries: 20
 
-  # One-shot: applies pending migrations, then exits.
-  migrate:
+  # The backend: collector, analysis and API. Applies migrations and syncs stations on start.
+  gleisgeist:
     <<: *gleisgeist
-    restart: "no"
-    command: ["migrate", "up"]
+    restart: unless-stopped
+    command: ["run"]
     depends_on:
       db:
         condition: service_healthy
-
-  # One-shot: loads the station scope, enriched from DB StaDa, then exits.
-  stations-sync:
-    <<: *gleisgeist
-    restart: "no"
-    command: ["stations", "sync"]
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-
-  # Phase 1 adds the long-running collector here.
+    environment:
+      GLEISGEIST_DATABASE_URL: postgres://gleisgeist:${POSTGRES_PASSWORD}@db:5432/gleisgeist?sslmode=disable
+      GLEISGEIST_LISTEN: 0.0.0.0:8080
+      GLEISGEIST_PROFILE: /etc/gleisgeist/local/profile.yaml
+    volumes:
+      # Personal, git-ignored files (profile.yaml). See config/profile.example.yaml.
+      - ./local:/etc/gleisgeist/local:ro
+    ports:
+      # Bind the API to the host address set in deploy/.env (e.g. the Tailscale address on the
+      # server). Defaults to localhost. Never commit the address.
+      - "${GLEISGEIST_API_BIND:-127.0.0.1}:${GLEISGEIST_API_PORT:-8080}:8080"
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}
 
 volumes:
   db-data:

@@ -6,3 +6,7 @@ secrets/
 
 # Build output
 /bin/
+config/profile.yaml
+
+# Personal deployment files
+deploy/local/

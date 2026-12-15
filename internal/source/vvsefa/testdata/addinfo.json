@@ -1,0 +1,302 @@
+{
+ "version": "11.0.6.72",
+ "infos": {
+  "current": [
+   {
+    "type": "lineInfo",
+    "id": "ems-21064",
+    "version": 7706503,
+    "priority": "normal",
+    "timestamps": {
+     "creation": "2025-11-04T13:45:00Z",
+     "lastModification": "2025-11-04T13:45:00Z",
+     "availability": {
+      "from": "2025-08-11T13:00:00Z",
+      "to": "2027-03-31T21:50:00Z"
+     },
+     "validity": [
+      {
+       "from": "2025-08-11T13:00:00Z",
+       "to": "2027-03-31T21:50:00Z"
+      }
+     ],
+     "expiration": "2027-03-31T21:50:59Z"
+    },
+    "infoLinks": [
+     {
+      "urlText": "Stuttgart: Haltestelle Nastplatz verlegt",
+      "url": "http://noHost",
+      "content": "Von Montag, 11. August 2025 ab 15:00 Uhr bis voraussichtlich Ende März 2027 kann die Haltestelle Stuttgart, Nastplatz von den Buslinien 56 in Richtung Rosensteinbrücke und N4 in Richtung Korntaler Str",
+      "subtitle": "Stuttgart: Haltestelle Nastplatz verlegt",
+      "title": "Linien 56, N4",
+      "htmlText": "<b>Von Montag, 11. August 2025 ab 15:00 Uhr bis voraussichtlich Ende März 2027</b> kann die Haltestelle Stuttgart, Nastplatz von den Buslinien 56 in Richtung Rosensteinbrücke und N4 in Richtung Kornta",
+      "smsText": "Linien 56, N4",
+      "attachments": [
+       {
+        "ID": "0",
+        "type": "application/pdf",
+        "path": "https://ems.vvs.de/s/XDQeL",
+        "virtPath": "https://ems.vvs.de/s/XDQeL",
+        "linkText": "Plan Linien 56 und N4",
+        "linkTarget": "_blank",
+        "size": 482378
+       }
+      ]
+     }
+    ],
+    "properties": {
+     "source": {
+      "id": "VVSEMS",
+      "name": "VVS EMS",
+      "type": "Produktivsystem"
+     },
+     "RealisedInEFA": "0",
+     "producerRef": "VVS",
+     "deviceRef": "0b530ae5e8bd45a0996117006a02981d",
+     "messageRef": "1459a4b9-f46e-5c8e-8bd9-b40a090ef29a",
+     "timetableChange": "lines",
+     "eventRef": "49657f4d69abf5cfebcbb5137aba11e4",
+     "AlertCause": "roadworks",
+     "publisher": "ems.comm.addinfo",
+     "providerCode": "SSB"
+    },
+    "affected": {
+     "lines": [
+      {
+       "id": "vvs:30056: :H:",
+       "destination": {
+        "name": "Rosensteinbrücke",
+        "type": "stop"
+       },
+       "name": "Bus 56",
+       "number": "56",
+       "description": "Münster - Rosensteinbrücke",
+       "product": {
+        "id": 5,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "01",
+        "name": "SSB"
+       }
+      },
+      {
+       "id": "vvs:33004: :H:",
+       "destination": {
+        "name": "Korntaler Straße",
+        "type": "stop"
+       },
+       "name": "Nachtbus N4",
+       "number": "N4",
+       "description": "Schlossplatz - Zuffenhausen - Schlossplatz",
+       "product": {
+        "id": 6,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "01",
+        "name": "SSB"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "stopBlocking",
+    "id": "ems-25789",
+    "version": 1,
+    "priority": "high",
+    "timestamps": {
+     "creation": "2026-05-26T12:18:00Z",
+     "lastModification": "2026-05-26T12:18:00Z",
+     "availability": {
+      "from": "2026-05-26T01:00:00Z",
+      "isOpenEnd": true
+     },
+     "validity": [
+      {
+       "from": "2026-05-26T01:00:00Z",
+       "isOpenEnd": true
+      }
+     ],
+     "expiration": "2500-12-31T00:00:59Z"
+    },
+    "infoLinks": [
+     {
+      "urlText": "Haltestelle Hemmingen Bahnhofstraße wird von der Linie 534 nicht angefahren",
+      "url": "http://noHost",
+      "content": "Vom 26.05.2026 bis auf Weiteres kann die Haltestelle Hemmingen, Bahnhofstraße von der Linie 534 nicht angefahren werden.",
+      "subtitle": "Haltestelle Hemmingen Bahnhofstraße wird von der Linie 534 nicht angefahren",
+      "title": "Haltestelle Hemmingen, Bahnhofstraße",
+      "htmlText": "Vom 26.05.2026 bis auf Weiteres\nkann die Haltestelle Hemmingen, Bahnhofstraße \t\tvon\n\t\t\tder Linie 534\nnicht angefahren werden.<br><br>\n\n<p></p>",
+      "smsText": "Haltestelle Hemmingen, Bahnhofstraße"
+     }
+    ],
+    "properties": {
+     "source": {
+      "id": "VVSEMS",
+      "name": "VVS EMS",
+      "type": "Produktivsystem"
+     },
+     "producerRef": "VVS",
+     "deviceRef": "0b530ae5e8bd45a0996117006a02981d",
+     "messageRef": "f04066be-b2f5-549c-9c9a-a258c0847135",
+     "eventRef": "86a9a04ffdb43e021ab171b1fcaaca59",
+     "UnknownReason": "unknown",
+     "publisher": "ems.comm.addinfo",
+     "providerCode": "VVS"
+    },
+    "affected": {
+     "lines": [
+      {
+       "id": "vvs:31534: :H:",
+       "destination": {
+        "name": "Hemmingen Bahnhofstr.",
+        "type": "stop"
+       },
+       "name": "Bus 534",
+       "number": "534",
+       "description": "Ludwigsburg - Möglingen - Schwieberdingen - Hemmingen",
+       "product": {
+        "id": 5,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "28",
+        "name": "Württembergische Bus-Gesellschaft (WBG)"
+       }
+      },
+      {
+       "id": "vvs:31534: :R:",
+       "destination": {
+        "name": "Ludwigsburg ZOB",
+        "type": "stop"
+       },
+       "name": "Bus 534",
+       "number": "534",
+       "description": "Hemmingen - Schwieberdingen - Möglingen - Ludwigsburg",
+       "product": {
+        "id": 5,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "28",
+        "name": "Württembergische Bus-Gesellschaft (WBG)"
+       }
+      }
+     ],
+     "stops": [
+      {
+       "id": "de:08118:4558",
+       "isGlobalId": true,
+       "name": "Bahnhofstraße",
+       "type": "stop",
+       "parent": {
+        "id": "placeID:8118027:1",
+        "name": "Hemmingen",
+        "type": "locality"
+       },
+       "properties": {
+        "stopId": "5004558"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "lineInfo",
+    "id": "ems-28717",
+    "version": 1,
+    "priority": "normal",
+    "timestamps": {
+     "creation": "2026-10-28T12:39:00Z",
+     "lastModification": "2026-10-28T12:39:00Z",
+     "availability": {
+      "from": "2026-10-28T12:34:00Z",
+      "to": "2026-12-31T22:50:00Z"
+     },
+     "validity": [
+      {
+       "from": "2026-11-02T03:00:00Z",
+       "to": "2026-12-31T22:50:00Z"
+      }
+     ],
+     "expiration": "2026-12-31T22:50:59Z"
+    },
+    "infoLinks": [
+     {
+      "urlText": "Bauarbeiten in Nürtingen-Enzenhardt – mögliche Verzögerungen",
+      "url": "http://noHost",
+      "content": "Aufgrund von Bauarbeiten in Nürtingen-Enzenhardt kann es im Zeitraum von Montag, 02.11.2026, bis Donnerstag, 31.12.2026, zu Einschränkungen im Busverkehr kommen.\n \nBitte planen Sie Ihre Fahrt entsprec",
+      "subtitle": "Bauarbeiten in Nürtingen-Enzenhardt – mögliche Verzögerungen",
+      "title": "Linie 182",
+      "htmlText": "<div>Aufgrund von Bauarbeiten in N&uuml;rtingen-Enzenhardt kann es im Zeitraum von Montag, 02.11.2026, bis Donnerstag, 31.12.2026, zu Einschr&auml;nkungen im Busverkehr kommen.</div>\n<div>&nbsp;</div>",
+      "smsText": "Linie 182"
+     }
+    ],
+    "properties": {
+     "source": {
+      "id": "VVSEMS",
+      "name": "VVS EMS",
+      "type": "Produktivsystem"
+     },
+     "RealisedInEFA": "0",
+     "producerRef": "VVS",
+     "deviceRef": "0b530ae5e8bd45a0996117006a02981d",
+     "messageRef": "2b405507-773f-5cf9-a58b-a71c97fc1d1c",
+     "timetableChange": "lines",
+     "eventRef": "e0b6669c5a6137882fedabb7d0660ed4",
+     "AlertCause": "roadworks",
+     "publisher": "ems.comm.addinfo",
+     "providerCode": "VVS"
+    },
+    "affected": {
+     "lines": [
+      {
+       "id": "vvs:31182: :H:",
+       "destination": {
+        "name": "Nürtingen Roßdorf Kleeweg",
+        "type": "stop"
+       },
+       "name": "Bus 182",
+       "number": "182",
+       "description": "Nürtingen ZOB - Roßdorf",
+       "product": {
+        "id": 5,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "26",
+        "name": "Friedrich Müller Omnibusunternehmen (FMO)"
+       }
+      },
+      {
+       "id": "vvs:31182: :R:",
+       "destination": {
+        "name": "Nürtingen ZOB",
+        "type": "stop"
+       },
+       "name": "Bus 182",
+       "number": "182",
+       "description": "Roßdorf - Nürtingen ZOB",
+       "product": {
+        "id": 5,
+        "class": 5,
+        "iconId": 3
+       },
+       "operator": {
+        "id": "26",
+        "name": "Friedrich Müller Omnibusunternehmen (FMO)"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

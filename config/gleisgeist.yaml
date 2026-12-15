@@ -1,4 +1,4 @@
-# Gleisgeist configuration. No secrets in this file.
+# Gleisgeist configuration. No secrets and nothing personal in this file: the repository is public.
 #
 # Secrets come from the environment:
 #   GLEISGEIST_DATABASE_URL  postgres connection string
@@ -8,13 +8,47 @@ timezone: Europe/Berlin
 
 # Relative paths are resolved against the directory of this file.
 stations_file: stations.yaml
+# Personal profile (home/work stations, walking times, travel windows). Git-ignored; see
+# profile.example.yaml. Optional.
+profile_file: profile.yaml
 
 http:
   user_agent: "gleisgeist (personal commute monitor; https://github.com/k1tesurfen/gleisgeist)"
-  timeout: 15s
+  timeout: 20s
 
 sources:
   db:
     base_url: https://apis.deutschebahn.com/db-api-marketplace/apis
-    # Minimum interval between two requests to the same DB API.
-    min_interval: 1s
+    # Minimum interval between two requests to the DB APIs (OpenBoards free plan: 10 req/s).
+    min_interval: 250ms
+  vvs:
+    base_url: https://www3.vvs.de
+    # The VVS EFA endpoints have no published terms: stay slow.
+    min_interval: 2s
+
+collector:
+  # Weekday local-time ranges with high-frequency polling: the travel windows plus lead time, and from
+  # early afternoon on to watch the evening vehicles coming in (vehicle cycles, A3).
+  high_windows: ["05:30-10:30", "13:00-19:30"]
+  db_tiers:
+    corridor: {high: 1m, low: 10m, windows: [-60, -30, 0, 30]}
+    hbf:      {high: 1m, low: 10m, windows: [-60, -30, 0, 30]}
+    fullrun:  {high: 3m, low: 15m, windows: [-30, 0]}
+  vvs_departures: {high: 1m, low: 10m}
+  vvs_disruptions: 5m
+  boost:
+    interval: 20s
+    duration: 10m
+
+server:
+  listen: 127.0.0.1:8080
+
+network:
+  default_transfer: 2m
+  transfer:
+    stuttgart-hbf: 4m
+    hauptbahnhof-klett: 2m
+  footpaths:
+    # DB platforms to the Stadtbahn platforms in the Klett-Passage. A default until personal
+    # measurements exist.
+    - {from: stuttgart-hbf, to: hauptbahnhof-klett, walk: 7m}
