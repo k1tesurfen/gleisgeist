@@ -52,3 +52,7 @@ network:
     # DB platforms to the Stadtbahn platforms in the Klett-Passage. A default until personal
     # measurements exist.
     - {from: stuttgart-hbf, to: hauptbahnhof-klett, walk: 7m}
+  frequency_links:
+    # The Stadtbahn between Hauptbahnhof and Dobelstraße runs every few minutes on several lines. The
+    # departure monitor only looks about 20-30 minutes ahead; beyond that the router uses this estimate.
+    - {from: hauptbahnhof-klett, to: dobelstrasse, ride: 6m, headway: 5m, label: Stadtbahn}

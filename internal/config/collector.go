@@ -124,6 +124,18 @@ type Network struct {
 	Transfer map[string]Duration `yaml:"transfer"`
 	// Footpaths connect stations that are separate stops, e.g. Stuttgart Hbf and the Stadtbahn stop.
 	Footpaths []Footpath `yaml:"footpaths"`
+	// FrequencyLinks estimate frequent services (the Stadtbahn) beyond the real-time horizon: ride time
+	// plus a full headway of waiting.
+	FrequencyLinks []FrequencyLink `yaml:"frequency_links"`
+}
+
+// FrequencyLink is a frequent service between two stations, usable in both directions.
+type FrequencyLink struct {
+	From    string   `yaml:"from"`
+	To      string   `yaml:"to"`
+	Ride    Duration `yaml:"ride"`
+	Headway Duration `yaml:"headway"`
+	Label   string   `yaml:"label"`
 }
 
 // Footpath is a walk between two stations, usable in both directions.

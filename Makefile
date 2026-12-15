@@ -12,15 +12,21 @@ ifeq ($(shell command -v go 2>/dev/null),)
 GO := docker run --rm -u $(shell id -u):$(shell id -g) \
 	-v $(CURDIR):/src -w /src \
 	-v $(GOCACHES):/cache -e GOCACHE=/cache/build -e GOMODCACHE=/cache/mod -e HOME=/tmp \
-	-e CGO_ENABLED=0 $(GO_IMAGE) go
+	-e CGO_ENABLED=0 -e GOOS -e GOARCH $(GO_IMAGE) go
 else
 GO := CGO_ENABLED=0 go
 endif
 
-.PHONY: build test vet fmt tidy check db-up db-down migrate stations-sync clean
+.PHONY: build gg-mac test vet fmt tidy check db-up db-down migrate stations-sync clean run
 
 build: | $(GOCACHES)
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gleisgeist ./cmd/gleisgeist
+	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gg ./cmd/gg
+
+# gg for the MacBook (Apple Silicon and Intel).
+gg-mac: | $(GOCACHES)
+	GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gg-darwin-arm64 ./cmd/gg
+	GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gg-darwin-amd64 ./cmd/gg
 
 test: | $(GOCACHES)
 	$(GO) test ./...
@@ -53,7 +59,12 @@ deploy/.env:
 # ~/.config/gleisgeist/db.env (DB API credentials).
 RUN := set -a && . deploy/.env && . $(HOME)/.config/gleisgeist/db.env && set +a && \
 	GLEISGEIST_DATABASE_URL="postgres://gleisgeist:$$POSTGRES_PASSWORD@127.0.0.1:$${GLEISGEIST_DB_PORT:-5433}/gleisgeist?sslmode=disable" \
+	GLEISGEIST_LISTEN="$${GLEISGEIST_LISTEN:-127.0.0.1:8099}" \
 	./bin/gleisgeist
+
+# Run the whole backend locally. The API listens on 127.0.0.1:8099 (8080 is often taken on dev boxes).
+run: build
+	$(RUN) run
 
 migrate: build
 	$(RUN) migrate up
