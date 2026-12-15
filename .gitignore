@@ -1,0 +1,8 @@
+# Secrets
+.env
+*.env
+!example.env
+secrets/
+
+# Build output
+/bin/
