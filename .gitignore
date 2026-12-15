@@ -10,3 +10,8 @@ config/profile.yaml
 
 # Personal deployment files
 deploy/local/
+
+# Research output
+research/out/
+__pycache__/
+.ipynb_checkpoints/

@@ -38,6 +38,12 @@ func (s *Server) postEvent(w http.ResponseWriter, r *http.Request) {
 	if e.At.IsZero() {
 		e.At = time.Now()
 	}
+	if e.Direction == nil && s.Profile != nil {
+		// Default the direction from the travel windows, so door-to-door trips can be paired later.
+		if d := s.Profile.ActiveDirection(e.At); d != "" {
+			e.Direction = &d
+		}
+	}
 	err := s.Pool.QueryRow(r.Context(), `
 		INSERT INTO user_event (at, type, station_key, journey_id, direction, note, lat, lon)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,

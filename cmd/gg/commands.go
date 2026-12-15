@@ -125,6 +125,7 @@ func cmdLog(ctx context.Context, c *client, args []string) error {
 	station := fs.String("station", "", "station key")
 	note := fs.String("note", "", "free text")
 	journey := fs.String("journey", "", "journey id")
+	direction := fs.String("direction", "", "to_work or to_home (default: from the travel windows)")
 	typ, rest := firstArg(args)
 	if err := fs.Parse(rest); err != nil {
 		return err
@@ -145,6 +146,9 @@ func cmdLog(ctx context.Context, c *client, args []string) error {
 	}
 	if *journey != "" {
 		body["journey_id"] = *journey
+	}
+	if *direction != "" {
+		body["direction"] = *direction
 	}
 	var r struct {
 		ID int64     `json:"id"`

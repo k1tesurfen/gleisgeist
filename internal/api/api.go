@@ -57,6 +57,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/stats/weekdays", s.statsWeekdays)
 	mux.HandleFunc("GET /api/v1/stats/causes", s.statsCauses)
 	mux.HandleFunc("GET /api/v1/stats/status", s.statsStatus)
+	mux.HandleFunc("GET /api/v1/stats/forecast", s.statsForecast)
+	mux.HandleFunc("GET /api/v1/stats/segments", s.statsSegments)
+	mux.HandleFunc("GET /api/v1/stats/dice", s.statsDice)
+	mux.HandleFunc("GET /api/v1/stats/ledger", s.statsLedger)
 	return logRequests(mux)
 }
 
@@ -103,7 +107,8 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		"endpoints": []string{"/api/v1/pulse", "/api/v1/situation", "/api/v1/stations", "/api/v1/departures",
 			"/api/v1/journeys/{id}", "/api/v1/health", "/api/v1/route", "/api/v1/advice", "/api/v1/live",
 			"/api/v1/events", "/api/v1/stats/reliability", "/api/v1/stats/weekdays", "/api/v1/stats/causes",
-			"/api/v1/stats/status"},
+			"/api/v1/stats/status", "/api/v1/stats/forecast", "/api/v1/stats/segments", "/api/v1/stats/dice",
+			"/api/v1/stats/ledger"},
 	})
 }
 
@@ -170,7 +175,7 @@ func (s *Server) departures(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	minutes := intParam(q.Get("minutes"), 60)
+	minutes := min(max(intParam(q.Get("minutes"), 60), 1), 360)
 	snap := &analyze.Snapshot{Pool: s.Pool}
 	evs, err := snap.AtStation(r.Context(), station, kind, from, from.Add(time.Duration(minutes)*time.Minute))
 	if err != nil {

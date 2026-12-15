@@ -28,9 +28,9 @@ func BuildConns(events []StopEvent) []Conn {
 		byJourney[e.JourneyID] = append(byJourney[e.JourneyID], e)
 	}
 	type stop struct {
-		station          string
-		arr, dep         *StopEvent
-		sched            time.Time
+		station  string
+		arr, dep *StopEvent
+		sched    time.Time
 	}
 	var conns []Conn
 	for _, evs := range byJourney {

@@ -14,7 +14,7 @@ type Collector struct {
 	// DB OpenBoards polling per station tier.
 	DBTiers map[string]DBTier `yaml:"db_tiers"`
 	// VVS departure monitor polling for Stadtbahn stops and the VVS disruption feed.
-	VVSDepartures Interval `yaml:"vvs_departures"`
+	VVSDepartures  Interval `yaml:"vvs_departures"`
 	VVSDisruptions Duration `yaml:"vvs_disruptions"`
 	// Boost is the hot mode: faster polling of the stations of a live session.
 	Boost struct {

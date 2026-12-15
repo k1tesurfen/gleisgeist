@@ -230,24 +230,28 @@ docs/                    CONCEPT.md, PLAN.md, data-source notes
 
 ## 7. Phases
 
+Status: phases 0-3 are implemented and running; phase 4 has its research setup, first analysis
+scripts and API statistics; phase 5 has `gg log`, the event log, the personal trip view and the
+ledger endpoint. See [DECISIONS.md](DECISIONS.md) for what was decided along the way and what is still open.
+
 Order matters: **the collector should run as early as possible**, because every day it isn't
 running is history lost for the learning component.
 
-### Phase 0 – Foundations
+### Phase 0 – Foundations (done)
 - Register on the DB API Marketplace, subscribe to Timetables, and check the rate limit and licence.
 - Email opendata@vvs.de to request official GTFS-RT/TRIAS access (in parallel; nothing waits on it).
 - Determine the full collection scope: line runs of MEX 12, MEX 18 and RE 6, the stations and their
   DB EVA and VVS ids.
 - Repo skeleton, Docker Compose with Postgres and TimescaleDB, config, migrations, CI (lint and test).
 
-### Phase 1 – Collector and raw archive (**start the clock**)
+### Phase 1 – Collector and raw archive (**start the clock**) (done, running on the server)
 - DB OpenBoards adapter (departures, arrivals), StaDa station import, VVS EFA adapter (departures, arrivals, disruptions).
 - Tiered scheduler for the full collection scope. Raw archive with deduplication. Health and gap
   tracking.
 - Deploy to the home lab and **leave it running**. Every later phase benefits from every day collected
   here.
 
-### Phase 2 – Normalization, Hbf stress, `gg` v1
+### Phase 2 – Normalization, Hbf stress, `gg` v1 (done, except train matching across DB and VVS)
 - Parse raw data into trips, stop events, observations and messages. Reason-code table. Train matching
   across DB and VVS.
 - Corridor status and **Hbf stress index** (rule-based at first).
@@ -255,21 +259,21 @@ running is history lost for the learning component.
 - **`gg` v1:** `gg`, `gg watch` (macOS notifications), `gg board`, `gg train`.
 - Replay engine (basic), so thresholds can be tuned on the collected history.
 
-### Phase 3 – Live router and hot mode
+### Phase 3 – Live router and hot mode (done; `/advice` uses real-time data, no historic delays yet)
 - CSA router over the network (trains, S1, Stadtbahn, footpaths, penalized buses), with catch-up
   maneuvers.
 - Hot mode (scoped fast polling) and the SSE `/live` stream.
 - **`gg home` / `gg work` / odyssey (`--from`)** with run, go, free, wait and stay verdicts.
 - `/advice` with ranked departure times (planned times + historic delay at first).
 
-### Phase 4 – Mining round 1 (needs ~1–2 months of data)
+### Phase 4 – Mining round 1 (needs ~1–2 months of data) (started: research/, A1/A2/A6 statistics)
 - Python research setup on Parquet exports.
 - A1 segment model, A2 forecast evaluation, A3 vehicle cycles, A4 stress lead/lag, A6 reason codes,
   A7 cancellation honesty, A8 transfer reliability.
 - Productionize what works: our own forecasts in the router, transfer probabilities, tuned alerts.
 - Web UI v1 with analytics dashboards. Decide between SvelteKit and htmx.
 
-### Phase 5 – Personal layer
+### Phase 5 – Personal layer (started: `gg log`, ledger)
 - `gg log`, then the Android app (separate repository): logging, odyssey mode with location,
   notifications.
 - Personal walking times and door-to-door model. Lost-time ledger, compensation helper.
@@ -285,12 +289,13 @@ running is history lost for the learning component.
 ## 8. Open questions and decisions
 
 - [ ] Web UI: SvelteKit or Go templates + htmx? (Phase 4)
-- [ ] macOS notification helper for `gg watch` (osascript, terminal-notifier or a small native helper)
+- [x] macOS notification helper for `gg watch`: terminal-notifier when installed, otherwise osascript
 - [ ] Which train-link data does OpenBoards provide (through-running, joins/splits) for vehicle cycles (A3)?
 - [ ] Download the OpenBoards OpenAPI spec from the portal (needs login) for the client
-- [ ] One binary with subcommands, or separate services for collector, analyzer and API?
-- [ ] Which home-lab host (Debian or Fedora) and where Postgres data lives (backups!)
+- [x] One binary with subcommands; `gleisgeist run` runs everything in one process
+- [x] Home-lab host: the Debian box, Postgres in a named Docker volume
+- [ ] Backups of the database volume
 - [ ] Retention: keep raw forever? (Estimate volume after a week of collection.)
-- [ ] Corridor status thresholds: start rule-based, tune with real data
+- [x] Corridor status thresholds: rule-based (see DECISIONS.md); tune with `gleisgeist replay`
 - [ ] Calendar source for phase 7 (work calendar: Exchange/M365, Google, CalDAV?)
 - [ ] Licence and attribution handling for DB (CC BY 4.0) and gtfs.de (CC BY-SA 4.0) data in any export

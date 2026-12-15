@@ -138,9 +138,11 @@ type stopEvent struct {
 	DepartureTimePlanned   string `json:"departureTimePlanned"`
 	DepartureTimeEstimated string `json:"departureTimeEstimated"`
 	Transportation         struct {
-		ID      string `json:"id"`
-		Number  string `json:"number"`
-		Product struct {
+		ID     string `json:"id"`
+		Number string `json:"number"`
+		// DisassembledName is the plain line ("U7"). Depot runs carry only "U" in number.
+		DisassembledName string `json:"disassembledName"`
+		Product          struct {
 			Name string `json:"name"`
 		} `json:"product"`
 		Operator struct {
@@ -190,12 +192,16 @@ func ParseDepartures(body []byte, seenAt time.Time, loc *time.Location) (*model.
 		if trip == "" {
 			trip = strings.ReplaceAll(t.ID, " ", "") + "#" + strconv.Itoa(t.Properties.TripCode)
 		}
+		line := t.DisassembledName
+		if line == "" {
+			line = t.Number
+		}
 		jid := "vvs:" + date.Format("20060102") + ":" + trip
 		if !seenJourney[jid] {
 			seenJourney[jid] = true
 			b.Journeys = append(b.Journeys, model.Journey{
 				ID: jid, Source: "vvs", ServiceDate: date, Type: productType(t.Product.Name), Category: t.Product.Name,
-				Line: t.Number, Number: trip, Operator: t.Operator.Name, Origin: t.Origin.ID, Destination: t.Destination.ID,
+				Line: line, Number: trip, Operator: t.Operator.Name, Origin: t.Origin.ID, Destination: t.Destination.ID,
 			})
 		}
 		ev := model.StopEvent{

@@ -1,0 +1,10 @@
+pandas>=2.2
+numpy>=2.0
+scipy>=1.14
+psycopg[binary]>=3.2
+pyarrow>=17
+# Heavier tools for later rounds (A1 quantile models, A5 survival analysis, change points):
+lightgbm>=4.5
+lifelines>=0.30
+ruptures>=1.1
+statsmodels>=0.14

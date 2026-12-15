@@ -48,11 +48,11 @@ func Severity(e *Event) int {
 
 // Stress is the Hbf stress index.
 type Stress struct {
-	Level     string  `json:"level"`
-	Index     float64 `json:"index"` // 0-10: 10 * sum(severity) / (3 * departures)
-	Total     int     `json:"departures"`
-	Delayed   int     `json:"delayed"`   // 5+ minutes
-	Cancelled int     `json:"cancelled"` //
+	Level     string                `json:"level"`
+	Index     float64               `json:"index"` // 0-10: 10 * sum(severity) / (3 * departures)
+	Total     int                   `json:"departures"`
+	Delayed   int                   `json:"delayed"`   // 5+ minutes
+	Cancelled int                   `json:"cancelled"` //
 	ByType    map[string]TypeStress `json:"by_type"`
 }
 

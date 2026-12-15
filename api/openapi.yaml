@@ -1,0 +1,397 @@
+openapi: 3.1.0
+info:
+  title: Gleisgeist API
+  version: "1"
+  description: |
+    Read-mostly API of the Gleisgeist backend. Reached over the tailnet only; there is no authentication
+    beyond network membership. Clients poll /pulse (cheap, ETag) and fetch /situation when the version
+    changes. The live router streams server-sent events from /live.
+
+    Times are RFC 3339. Parameters named `at` or `from` (time) also accept a signed minute offset from
+    now, e.g. `-30` or `90`. Station parameters take the station keys from /stations.
+servers:
+  - url: http://{server}:8080/api/v1
+    variables:
+      server:
+        default: localhost
+        description: The backend's tailnet address (kept in local client configuration)
+
+paths:
+  /pulse:
+    get:
+      summary: Minimal status for frequent polling
+      description: Send If-None-Match with the last ETag; 304 when nothing changed materially.
+      parameters:
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        "200":
+          description: Pulse
+          headers:
+            ETag: { schema: { type: string } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Pulse" } } }
+        "304": { description: Not modified }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /situation:
+    get:
+      summary: Full situation (Hbf stress, corridors, Stadtbahn, disruptions)
+      parameters:
+        - { name: at, in: query, description: "Past time for a replay (as-of view)", schema: { type: string } }
+      responses:
+        "200": { description: Situation, content: { application/json: { schema: { $ref: "#/components/schemas/Situation" } } } }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /stations:
+    get:
+      summary: Station scope with home and work keys
+      responses:
+        "200":
+          description: Stations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  home: { type: string }
+                  work: { type: string }
+                  stations: { type: array, items: { $ref: "#/components/schemas/Station" } }
+
+  /departures:
+    get:
+      summary: Departure or arrival board of one station
+      parameters:
+        - { name: station, in: query, required: true, schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string, enum: [D, A], default: D } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: minutes, in: query, schema: { type: integer, default: 60, maximum: 360 } }
+        - { name: type, in: query, description: "Transport type filter, e.g. REGIONAL_TRAIN", schema: { type: string } }
+      responses:
+        "200":
+          description: Board
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  station: { type: string }
+                  kind: { type: string }
+                  from: { type: string, format: date-time }
+                  events: { type: array, items: { $ref: "#/components/schemas/Event" } }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /journeys/{id}:
+    get:
+      summary: One journey with all stops and the history of observed changes
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, example: "db:20261216-..." }
+      responses:
+        "200":
+          description: Journey
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  journey: { $ref: "#/components/schemas/Journey" }
+                  stops: { type: array, items: { type: object, additionalProperties: true } }
+                  history: { type: array, items: { type: object, additionalProperties: true } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /route:
+    get:
+      summary: Routes between two stations, best first, with verdicts
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+        - { name: at, in: query, schema: { type: string } }
+        - { name: walk, in: query, description: "Minutes to the platform; default from the profile", schema: { type: integer } }
+        - { name: max, in: query, schema: { type: integer, default: 4 } }
+        - { name: bus, in: query, description: "1 to allow buses", schema: { type: string } }
+      responses:
+        "200": { description: Plan, content: { application/json: { schema: { $ref: "#/components/schemas/Plan" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /advice:
+    get:
+      summary: Plan for the current or given direction, plus the pulse
+      description: Endpoints default from the profile; `from` overrides the start (odyssey mode).
+      parameters:
+        - { name: direction, in: query, schema: { type: string, enum: [to_work, to_home] } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: at, in: query, schema: { type: string } }
+        - { name: walk, in: query, schema: { type: integer } }
+        - { name: max, in: query, schema: { type: integer } }
+        - { name: bus, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Advice
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  plan: { $ref: "#/components/schemas/Plan" }
+                  situation: { $ref: "#/components/schemas/Pulse" }
+
+  /live:
+    get:
+      summary: Live router stream (server-sent events); switches the collector to hot mode
+      description: |
+        Same parameters as /advice. Events: `plan` (data: Plan), `pulse` (data: Pulse), `error`
+        (data: text). A plan is sent at least every 15 seconds and after every relevant data change.
+        While at least one client is connected, the network's stations are polled at the boost interval.
+      parameters:
+        - { name: direction, in: query, schema: { type: string, enum: [to_work, to_home] } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: walk, in: query, schema: { type: integer } }
+        - { name: bus, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+
+  /events:
+    get:
+      summary: Personal log, most recent first
+      parameters:
+        - { name: since, in: query, description: "Default: 7 days ago", schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 100 } }
+      responses:
+        "200":
+          description: Events and the accepted types
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events: { type: array, items: { $ref: "#/components/schemas/UserEvent" } }
+                  types: { type: array, items: { type: string } }
+    post:
+      summary: Log an experience (one tap in the app)
+      description: Direction defaults from the profile's travel windows; `at` defaults to now.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UserEvent" } } }
+      responses:
+        "201": { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/UserEvent" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /health:
+    get:
+      summary: Source and collector health
+      responses:
+        "200": { description: Health, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+
+  /stats/{name}:
+    get:
+      summary: Statistics (rows of a fixed query)
+      description: |
+        reliability (line x hour of day), weekdays, causes (A6), status (time series, ?hours),
+        forecast (A2), segments (A1, ?line), dice (A6), ledger (personal door-to-door trips).
+        All accept ?days. Response: {"rows": [...]} plus query-specific fields.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string, enum: [reliability, weekdays, causes, status, forecast, segments, dice, ledger] }
+        - { name: days, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Rows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { type: object, additionalProperties: true } }
+
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { type: object, properties: { error: { type: string } } }
+
+  schemas:
+    Level: { type: string, enum: [unknown, ok, degraded, broken] }
+
+    Pulse:
+      type: object
+      properties:
+        level: { $ref: "#/components/schemas/Level" }
+        version: { type: integer, format: int64, description: "Unix ms of the last material change" }
+        alert: { type: boolean, description: "Inside a travel window and not ok: notify" }
+        direction: { type: string, enum: [to_work, to_home, ""] }
+        headline: { type: string }
+        hbf_stress: { type: number }
+        updated_at: { type: string, format: date-time }
+
+    Situation:
+      type: object
+      properties:
+        at: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+        level: { $ref: "#/components/schemas/Level" }
+        direction: { type: string }
+        alert: { type: boolean }
+        headline: { type: string }
+        hbf:
+          type: object
+          properties:
+            level: { $ref: "#/components/schemas/Level" }
+            index: { type: number, description: "0-10" }
+            departures: { type: integer }
+            delayed: { type: integer }
+            cancelled: { type: integer }
+            by_type: { type: object, additionalProperties: { type: object } }
+        corridor_to_work: { $ref: "#/components/schemas/Corridor" }
+        corridor_to_home: { $ref: "#/components/schemas/Corridor" }
+        stadtbahn:
+          type: object
+          properties:
+            level: { $ref: "#/components/schemas/Level" }
+            lines: { type: array, items: { type: string } }
+            departures: { type: integer }
+            delayed: { type: integer }
+            cancelled: { type: integer }
+            median_delay_min: { type: integer }
+        disruptions:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              source: { type: string }
+              cause: { type: string }
+              title: { type: string }
+              text: { type: string }
+              lines: { type: array, items: { type: string } }
+              last_seen: { type: string, format: date-time }
+
+    Corridor:
+      type: object
+      properties:
+        level: { $ref: "#/components/schemas/Level" }
+        trains: { type: integer }
+        delayed: { type: integer }
+        cancelled: { type: integer }
+        median_delay_min: { type: integer }
+        max_delay_min: { type: integer }
+        legs:
+          type: array
+          items:
+            type: object
+            properties:
+              dep: { $ref: "#/components/schemas/Event" }
+              arr: { $ref: "#/components/schemas/Event" }
+
+    Event:
+      type: object
+      properties:
+        journey_id: { type: string }
+        stop: { type: string }
+        kind: { type: string, enum: [D, A] }
+        station: { type: string }
+        sched: { type: string, format: date-time }
+        rt: { type: string, format: date-time }
+        time_type: { type: string, enum: [SCHEDULE, PREVIEW, REAL, ESTIMATED] }
+        platform: { type: string }
+        cancelled: { type: boolean }
+        cause_codes: { type: array, items: { type: integer } }
+        type: { type: string }
+        line: { type: string }
+        number: { type: string }
+        operator: { type: string }
+        origin: { type: string }
+        destination: { type: string }
+
+    Journey:
+      type: object
+      properties:
+        id: { type: string }
+        source: { type: string }
+        service_date: { type: string, format: date-time }
+        type: { type: string }
+        line: { type: string }
+        number: { type: string }
+        operator: { type: string }
+        origin: { type: string }
+        destination: { type: string }
+        travels_with: { type: array, items: { type: string } }
+
+    Station:
+      type: object
+      properties:
+        key: { type: string }
+        name: { type: string }
+        tiers: { type: array, items: { type: string } }
+
+    Plan:
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        at: { type: string, format: date-time }
+        walk_to_platform_min: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/Option" } }
+        earlier_departures_not_faster: { type: integer }
+        network_connections: { type: integer }
+
+    Option:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [RUN, GO, FREE, WAIT, MISSED]
+          description: |
+            RUN: less than 2 minutes to spare. GO: 2-10. FREE: more than 10. WAIT: an earlier departure
+            exists that does not arrive sooner. MISSED: no longer reachable.
+        spare_min: { type: integer, description: "Minutes until you must leave" }
+        best: { type: boolean, description: "Earliest arrival" }
+        leave_at: { type: string, format: date-time }
+        dep: { type: string, format: date-time }
+        arr: { type: string, format: date-time }
+        transfers: { type: integer }
+        min_transfer_slack_min: { type: integer }
+        tight: { type: boolean }
+        estimate: { type: boolean, description: "Contains an estimated (frequency) leg" }
+        legs: { type: array, items: { $ref: "#/components/schemas/Leg" } }
+
+    Leg:
+      type: object
+      properties:
+        kind: { type: string, enum: [ride, walk, estimate] }
+        journey: { type: string }
+        line: { type: string }
+        number: { type: string }
+        type: { type: string }
+        from: { type: string }
+        to: { type: string }
+        dep: { type: string, format: date-time }
+        arr: { type: string, format: date-time }
+        dep_sched: { type: string, format: date-time }
+        arr_sched: { type: string, format: date-time }
+        dep_delay_min: { type: integer }
+        arr_delay_min: { type: integer }
+        platform: { type: string }
+        realtime: { type: boolean }
+        label: { type: string }
+        transfer_slack_min: { type: integer, description: "Slack before the next leg" }
+
+    UserEvent:
+      type: object
+      required: [type]
+      properties:
+        id: { type: integer, format: int64, readOnly: true }
+        at: { type: string, format: date-time }
+        type:
+          type: string
+          enum: [left, at_platform, boarded, transfer, arrived, cancelled, delayed, overcrowded, no_info,
+                 wrong_info, stranded, home_office, note]
+        station: { type: string }
+        journey_id: { type: string }
+        direction: { type: string, enum: [to_work, to_home] }
+        note: { type: string }
+        lat: { type: number }
+        lon: { type: number }

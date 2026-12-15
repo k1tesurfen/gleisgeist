@@ -123,3 +123,82 @@ func (s *Server) statsStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"scope": scope, "from": from, "to": to, "count": strconv.Itoa(len(rows)), "rows": rows})
 }
+
+// statsForecast: forecast accuracy by horizon and transport type (A2). ?days
+func (s *Server) statsForecast(w http.ResponseWriter, r *http.Request) {
+	days := intParam(r.URL.Query().Get("days"), 30)
+	rows, err := queryMaps(r.Context(), s.Pool, `
+		SELECT horizon_min, type, operator, count(*) AS events,
+		       round(avg(abs(error_s)) / 60.0, 1) AS mean_abs_error_min,
+		       round(avg(error_s) / 60.0, 1) AS bias_min,
+		       round(avg((abs(error_s) <= 120)::int), 3) AS within_2min,
+		       round(avg((error_s < -120)::int), 3) AS too_optimistic
+		FROM forecast_at_horizon
+		WHERE sched > now() - make_interval(days => $1)
+		GROUP BY 1, 2, 3 HAVING count(*) >= 5 ORDER BY 2, 3, 1`, days)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows,
+		"note": "error = forecast - actual; negative bias means forecasts were too optimistic"})
+}
+
+// statsSegments: where delay is built up and recovered (A1). ?days&line
+func (s *Server) statsSegments(w http.ResponseWriter, r *http.Request) {
+	days := intParam(r.URL.Query().Get("days"), 30)
+	rows, err := queryMaps(r.Context(), s.Pool, `
+		SELECT line, from_station, to_station, count(*) AS runs,
+		       round(avg(gained_s) / 60.0, 1) AS avg_gained_min,
+		       round((percentile_cont(0.9) WITHIN GROUP (ORDER BY gained_s) / 60.0)::numeric, 1) AS p90_gained_min,
+		       round(avg(dep_delay_s) / 60.0, 1) AS avg_dep_delay_min
+		FROM segment_delay
+		WHERE dep_sched > now() - make_interval(days => $1) AND ($2 = '' OR line = $2)
+		GROUP BY 1, 2, 3 HAVING count(*) >= 3 ORDER BY avg_gained_min DESC`, days, r.URL.Query().Get("line"))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows})
+}
+
+// statsDice: do journeys keep their stated reason? (A6, first cut) ?days
+func (s *Server) statsDice(w http.ResponseWriter, r *http.Request) {
+	days := intParam(r.URL.Query().Get("days"), 30)
+	rows, err := queryMaps(r.Context(), s.Pool, `
+		SELECT operator, count(*) AS journeys_with_reason,
+		       count(*) FILTER (WHERE distinct_codes > 1) AS changed_reason,
+		       round(avg((distinct_codes > 1)::int), 3) AS share_changed,
+		       round(avg(distinct_codes), 2) AS avg_distinct_codes,
+		       max(distinct_codes) AS max_distinct_codes
+		FROM journey_causes
+		WHERE service_date > (now() - make_interval(days => $1))::date
+		GROUP BY 1 ORDER BY 2 DESC`, days)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows})
+}
+
+// statsLedger: personal door-to-door trips and time lost against the median (needs gg log events).
+func (s *Server) statsLedger(w http.ResponseWriter, r *http.Request) {
+	days := intParam(r.URL.Query().Get("days"), 90)
+	rows, err := queryMaps(r.Context(), s.Pool, `
+		WITH t AS (SELECT * FROM personal_trip WHERE day > (now() - make_interval(days => $1))::date),
+		     m AS (SELECT direction, percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes) AS median FROM t GROUP BY 1)
+		SELECT t.day, t.direction, t.started, t.arrived, t.minutes, round(m.median) AS median_minutes,
+		       greatest(t.minutes - round(m.median), 0)::integer AS lost_minutes
+		FROM t JOIN m USING (direction) ORDER BY t.day DESC, t.direction`, days)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	lost := 0
+	for _, row := range rows {
+		if v, ok := row["lost_minutes"].(int32); ok {
+			lost += int(v)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": days, "trips": len(rows), "lost_minutes": lost, "rows": rows})
+}

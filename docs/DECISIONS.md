@@ -55,3 +55,63 @@ Each entry: what was decided, why, and how to revisit it.
 - **Personal settings live in a git-ignored profile** (`config/profile.yaml` locally,
   `deploy/local/profile.yaml` on the server): home and work station, walking times, travel windows.
   Without it, defaults are used (Nürtingen, Dobelstraße, generic windows).
+
+## API and clients
+
+- **Hand-written HTTP handlers** on the standard library router instead of generated server code.
+  The contract is documented in [api/openapi.yaml](../api/openapi.yaml) for the Android client, which
+  can generate its client from it.
+- **Errors are JSON** (`{"error": "..."}`); empty lists are `[]`, never `null`.
+- **The API retries binding** every 30 s when its port is taken, instead of stopping the collector.
+  Locally `make run` uses port 8099 (8080 is often taken on a dev box).
+- **`/pulse` ETag** is the situation version (unix ms of the last material change): level, alert,
+  direction or headline changed. Index jitter alone does not bump it.
+- **`gg` has no config file format**: the server URL comes from `-server`, `$GG_SERVER` or a
+  one-line `~/.config/gg/server`. Nothing in the repository names the server.
+- **`gg` uses Bubble Tea v1 and Lip Gloss** for the live screen; everything else prints plain,
+  pipeable text. `gg home --plain` prints the plan once.
+- **Notifications:** `gg watch` notifies when an alert starts or its headline changes, and once
+  when it clears. `gg watch --install` writes a launchd agent on macOS.
+- **Logged events default their direction** from the travel windows, so the ledger can pair
+  `left`/`at_platform` with `arrived`.
+
+## Router
+
+- **Connection Scan Algorithm** over the stations of the corridor, Hbf and last-mile tiers (the
+  fullrun stations only feed analysis).
+- **The Stadtbahn leg is an estimate** (fixed ride time and headway from the config) when no
+  real-time departure covers it, because the VVS departure monitor only looks 20-30 minutes ahead.
+  Options with such a leg are flagged `estimate`.
+- **Verdict thresholds:** MISSED when you would have had to leave more than a minute ago, RUN below
+  2 minutes spare, GO below 10, otherwise FREE. The first option becomes WAIT when an earlier
+  departure exists that does not arrive sooner.
+- **Transfer times:** 4 minutes at Stuttgart Hbf, 2 at the Stadtbahn stop, 2 elsewhere; walk Hbf to
+  Arnulf-Klett-Platz 7 minutes. A transfer under 2 minutes of slack is flagged `tight`.
+- **Buses are excluded** unless asked for (`--bus`).
+- **Plain timetable data** (no real-time yet) is used but marked, so a plan is available hours ahead.
+
+## Analysis
+
+- **Status levels are rule-based** for now: Hbf stress index 0-10 from delay severity, corridor and
+  Stadtbahn levels from cancellations and median and maximum delay. Thresholds live in
+  `internal/analyze/status.go` and will be tuned with replays.
+- **Analysis views in SQL** (`forecast_at_horizon`, `segment_delay`, `journey_causes`,
+  `personal_trip`) are shared by the API statistics and the research scripts.
+- **Research uses Python and pandas** reading Postgres directly (or Parquet exports), with an
+  optional Jupyter service in Compose (`--profile research`). DuckDB was planned; plain pandas is
+  enough at this data volume and needs no extra extension.
+- **VVS line names come from `disassembledName`**: SSB depot runs carry only "U" in `number`.
+  Journeys already stored with "U" are corrected on their next fetch, or by `gleisgeist reprocess`.
+- **A3 vehicle cycles** pair an arriving run with a departure of the same line family 5-45 minutes
+  later at its terminus. This is a first heuristic that produces many candidates; it needs repeated
+  days to separate real cycles from coincidences.
+
+## Open, needs your decision
+
+- **Web UI:** SvelteKit (polished dashboards, more tooling) or Go templates and htmx (one binary, less
+  JavaScript). Not started.
+- **Calendar source** for phase 7.
+- **Android app:** separate repository; the contract is ready in `api/openapi.yaml`.
+- **Database backups** on the server (where to, how often).
+- **Cancel the paid ISR subscription** in the DB API Marketplace (not used).
+- **Email to opendata@vvs.de** asking for official GTFS-RT or TRIAS access (draft not sent).
