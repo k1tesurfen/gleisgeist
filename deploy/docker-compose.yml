@@ -3,6 +3,8 @@
 #   cp deploy/example.env deploy/.env   # then set POSTGRES_PASSWORD (and GLEISGEIST_API_BIND on a server)
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 #
+# To update a server checkout later: deploy/update.sh (pull, rebuild with the git version).
+#
 # Maintenance commands run in a one-off container, e.g.:
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm gleisgeist migrate status
 #
@@ -13,6 +15,8 @@ name: gleisgeist
 x-gleisgeist: &gleisgeist
   build:
     context: ..
+    args:
+      VERSION: ${GLEISGEIST_VERSION:-dev}
   image: gleisgeist:local
   env_file:
     - ${GLEISGEIST_DB_ENV:-${HOME}/.config/gleisgeist/db.env}
