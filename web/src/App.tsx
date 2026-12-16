@@ -52,29 +52,31 @@ export function App() {
 
   return (
     <>
-      <header className="gg-header">
-        <h1 className="gg-brand">Gleisgeist</h1>
-        <nav className="gg-nav" aria-label="Sections">
-          {PAGES.map((p) => (
-            <a key={p.page} className="gg-pill" href={href(p.page)} aria-current={active === p.page ? "page" : undefined}>
-              {p.label}
-            </a>
-          ))}
-        </nav>
-        <div className="gg-header-right">
-          {pulse.data ? (
-            <>
-              <span style={{ background: "var(--gg-white)", borderRadius: 69, padding: "4px 12px" }}>
-                <StatusBadge level={pulse.data.level} />
-              </span>
-              <span>hbf {pulse.data.hbf_stress?.toFixed(1)}</span>
-              <span>{clock(pulse.data.updated_at)}</span>
-            </>
-          ) : pulse.isError ? (
-            <span>backend unreachable</span>
-          ) : null}
-        </div>
-      </header>
+      <div className="gg-band">
+        <header className="gg-header">
+          <h1 className="gg-brand">Gleisgeist</h1>
+          <nav className="gg-nav" aria-label="Sections">
+            {PAGES.map((p) => (
+              <a key={p.page} className="gg-pill" href={href(p.page)} aria-current={active === p.page ? "page" : undefined}>
+                {p.label}
+              </a>
+            ))}
+          </nav>
+          <div className="gg-header-right">
+            {pulse.data ? (
+              <>
+                <span style={{ background: "var(--gg-white)", borderRadius: 69, padding: "4px 12px" }}>
+                  <StatusBadge level={pulse.data.level} />
+                </span>
+                <span>hbf {pulse.data.hbf_stress?.toFixed(1)}</span>
+                <span>{clock(pulse.data.updated_at)}</span>
+              </>
+            ) : pulse.isError ? (
+              <span>backend unreachable</span>
+            ) : null}
+          </div>
+        </header>
+      </div>
       <main className="gg-main">{page}</main>
     </>
   );

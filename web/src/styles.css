@@ -67,19 +67,9 @@ body {
   background: var(--gg-bg-page);
 }
 
-/* The dark band behind the header and the top of the first panel */
-body::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 190px;
+/* The dark band is the header's own background, so it always ends where the header ends. */
+.gg-band {
   background: var(--gg-main);
-  z-index: 0;
-}
-
-#root {
-  position: relative;
-  z-index: 1;
 }
 
 a {
@@ -248,7 +238,8 @@ code {
 .gg-main {
   max-width: 1400px;
   margin: 0 auto;
-  padding: var(--gg-space-sm) var(--gg-space-md) var(--gg-space-lg);
+  /* The panels' light shadow reaches about 24px upwards: keep it clear of the dark band. */
+  padding: var(--gg-space-md) var(--gg-space-md) var(--gg-space-lg);
   display: flex;
   flex-direction: column;
   gap: var(--gg-space-md);
@@ -666,7 +657,7 @@ table.gg-table {
     margin-left: 0;
   }
   .gg-main {
-    padding: var(--gg-space-sm);
+    padding: var(--gg-space-md) var(--gg-space-sm) var(--gg-space-sm);
   }
   .gg-panel {
     padding: var(--gg-space-sm);
