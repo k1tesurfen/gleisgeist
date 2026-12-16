@@ -1,0 +1,14 @@
+# Development overlay: runs the stack locally behind the wpsite Traefik proxy at
+# http://gleisgeist.dev.test (no host port for the API). Use through `make dev-up`.
+services:
+  gleisgeist:
+    container_name: gleisgeist_dev_app
+    ports: !reset []
+    networks: [default, wpsite_proxy]
+    volumes:
+      # The local, git-ignored profile from config/ instead of deploy/local/.
+      - ../config:/etc/gleisgeist/local:ro
+
+networks:
+  wpsite_proxy:
+    external: true

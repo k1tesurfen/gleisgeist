@@ -1,0 +1,13 @@
+# Route for the local Traefik proxy (wpsite_proxy, file provider).
+# Installed by `make dev-proxy` into ~/.config/wpsite/proxy/dynamic/gleisgeist.yml
+http:
+  routers:
+    gleisgeist:
+      rule: "Host(`gleisgeist.dev.test`)"
+      entryPoints: [web]
+      service: gleisgeist
+  services:
+    gleisgeist:
+      loadBalancer:
+        servers:
+          - url: "http://gleisgeist_dev_app:8080"

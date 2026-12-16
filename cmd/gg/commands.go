@@ -200,10 +200,12 @@ func cmdHealth(ctx context.Context, c *client) error {
 		FailingJobs int              `json:"failing_jobs"`
 		Sources     []map[string]any `json:"sources"`
 		Jobs        []struct {
-			Job, Interval, LastError string
-			Failures                 int       `json:"consecutive_failures"`
-			Boosted                  bool      `json:"boosted"`
-			LastSuccess              time.Time `json:"last_success"`
+			Job         string    `json:"job"`
+			Interval    string    `json:"interval"`
+			LastError   string    `json:"last_error"`
+			Failures    int       `json:"consecutive_failures"`
+			Boosted     bool      `json:"boosted"`
+			LastSuccess time.Time `json:"last_success"`
 		} `json:"jobs"`
 	}
 	if err := c.get(ctx, "/health", &r); err != nil {

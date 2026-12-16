@@ -31,7 +31,12 @@ Read before working on anything substantial:
 
 Go is not installed on the dev box; the Makefile falls back to the `golang` Docker image.
 
-- `make check` - vet and test; `make build` - builds `bin/gleisgeist`
+- `make check` - vet and test; `make build` - builds the web UI and `bin/gleisgeist` (UI embedded)
+- Web UI in `web/` (React, Vite, TypeScript; npm from nvm or the node Docker image). `make web-types`
+  regenerates `web/src/api/schema.d.ts` after changing `api/openapi.yaml`. Dev server with hot
+  reload: `cd web && GG_API=http://127.0.0.1:8099 npm run dev` against `make run`
+- `make dev-up` / `make dev-down` - whole stack in Docker behind the local Traefik proxy at
+  `http://gleisgeist.dev.test` (needs `127.0.0.1 gleisgeist.dev.test` in /etc/hosts)
 - `make db-up` / `make db-down` - local TimescaleDB (`deploy/docker-compose.yml`, `127.0.0.1:5433`),
   password in `deploy/.env` (from `deploy/example.env`, ignored by git)
 - `make migrate`, `make stations-sync` - run the binary against the local database, with DB API

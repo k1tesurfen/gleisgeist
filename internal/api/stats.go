@@ -2,7 +2,6 @@ package api
 
 import (
 	"net/http"
-	"strconv"
 	"time"
 )
 
@@ -121,7 +120,7 @@ func (s *Server) statsStatus(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"scope": scope, "from": from, "to": to, "count": strconv.Itoa(len(rows)), "rows": rows})
+	writeJSON(w, http.StatusOK, map[string]any{"scope": scope, "from": from, "to": to, "count": len(rows), "rows": rows})
 }
 
 // statsForecast: forecast accuracy by horizon and transport type (A2). ?days

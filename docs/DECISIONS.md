@@ -75,6 +75,33 @@ Each entry: what was decided, why, and how to revisit it.
 - **Logged events default their direction** from the travel windows, so the ledger can pair
   `left`/`at_platform` with `arrived`.
 
+## Web UI
+
+- **Role:** the fallback client for looking, not for travelling: the live situation and connections,
+  boards and journeys, learnings (analysis), history and replay, the personal log and health. On the
+  move, `gg` and the Android app do the work.
+- **React, Vite and TypeScript as a static single-page app**, embedded into the Go binary
+  (`internal/webui`) and served at `/` by `gleisgeist run`. No server-side rendering: the Go API is
+  the only backend. Chosen over SvelteKit (no synergy with the rest of the stack, and the owner works
+  in React) and over htmx (the analytics pages need interactive charts anyway).
+- **Types are generated from `api/openapi.yaml`** (`make web-types`), so the contract stays the single
+  source for all clients. TypeScript stays on 5.x for now: the generator needs its JavaScript API,
+  which TypeScript 7 no longer has.
+- **TanStack Query** for fetching, polling and caching. The situation refetches only when the pulse
+  version changes; connections are polled every 30 seconds.
+- **The web UI does not open the live stream**, so an open browser tab never puts the collector into
+  hot mode. Hot mode stays reserved for `gg home`/`gg work` and the app.
+- **Hash routing** (`#/learnings?days=30`) instead of a router library: every view is bookmarkable,
+  no server rules needed, one dependency less.
+- **Charts are small hand-written SVG components** (line with crosshair, ranked bars, columns,
+  heatmap) following the data-visualization rules: thin marks, hairline grid, one tooltip per
+  crosshair position, a table view next to every chart, status always as icon plus label.
+- **Design:** the neumorphic language of the owner's existing admin UI (dark header band, soft raised
+  panels, white cards, pill controls, one coral accent), rebuilt in `web/src/styles.css`. Light mode
+  only for now; the system sans instead of the original heading fonts.
+- **Local testing** runs the whole stack in Docker behind the local Traefik proxy at
+  `http://gleisgeist.dev.test` (`make dev-up`).
+
 ## Router
 
 - **Connection Scan Algorithm** over the stations of the corridor, Hbf and last-mile tiers (the
@@ -108,8 +135,6 @@ Each entry: what was decided, why, and how to revisit it.
 
 ## Open, needs your decision
 
-- **Web UI:** SvelteKit (polished dashboards, more tooling) or Go templates and htmx (one binary, less
-  JavaScript). Not started.
 - **Calendar source** for phase 7.
 - **Android app:** separate repository; the contract is ready in `api/openapi.yaml`.
 - **Database backups** on the server (where to, how often).

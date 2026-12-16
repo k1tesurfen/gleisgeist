@@ -17,11 +17,30 @@ else
 GO := CGO_ENABLED=0 go
 endif
 
-.PHONY: build gg-mac test vet fmt tidy check db-up db-down migrate stations-sync clean run
+NODE_IMAGE ?= node:24-slim
 
-build: | $(GOCACHES)
+ifeq ($(shell command -v npm 2>/dev/null),)
+NPM := docker run --rm -u $(shell id -u):$(shell id -g) -v $(CURDIR)/web:/web -v $(CURDIR)/internal/webui:/internal/webui \
+	-w /web -e HOME=/tmp $(NODE_IMAGE) npm
+else
+NPM := cd web && npm
+endif
+
+.PHONY: build web web-types gg-mac test vet fmt tidy check db-up db-down migrate stations-sync clean run \
+	dev-up dev-down dev-proxy
+
+# The web UI is built into internal/webui/dist and embedded into the binary.
+build: web | $(GOCACHES)
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gleisgeist ./cmd/gleisgeist
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gg ./cmd/gg
+
+web:
+	$(NPM) ci --no-audit --no-fund
+	$(NPM) run build
+
+# Regenerate web/src/api/schema.d.ts from api/openapi.yaml.
+web-types:
+	$(NPM) run types
 
 # gg for the MacBook (Apple Silicon and Intel).
 gg-mac: | $(GOCACHES)
@@ -72,5 +91,18 @@ migrate: build
 stations-sync: build
 	$(RUN) stations sync
 
+# Whole stack in Docker behind the local Traefik proxy: http://gleisgeist.dev.test
+DEV_COMPOSE := $(COMPOSE) -f deploy/docker-compose.dev.yml
+
+dev-up: deploy/.env dev-proxy
+	GLEISGEIST_VERSION=$(VERSION) $(DEV_COMPOSE) up -d --build
+
+dev-down:
+	$(DEV_COMPOSE) down
+
+dev-proxy:
+	install -m 644 deploy/dev-proxy.yml $(HOME)/.config/wpsite/proxy/dynamic/gleisgeist.yml
+
 clean:
-	rm -rf bin
+	rm -rf bin web/node_modules
+	find internal/webui/dist -mindepth 1 ! -name .keep -exec rm -rf {} +

@@ -1,0 +1,677 @@
+/* Gleisgeist web UI. Neumorphic design language: a dark header band, soft raised panels on a light
+   gray page, white cards for content and charts, pill-shaped controls, one coral accent. */
+
+:root {
+  --gg-main: oklch(0.25 0 0);
+  --gg-accent: oklch(0.6511 0.1784 27.51);
+
+  --gg-bg-page: oklch(0.93 0 0);
+  --gg-bg-pane: oklch(0.96 0 0);
+  --gg-white: #fff;
+
+  --gg-gray-20: oklch(0.9754 0.0011 197.14);
+  --gg-gray-50: oklch(0.9254 0.0011 197.14);
+  --gg-gray-100: oklch(0.842 0 0);
+  --gg-gray-500: #999;
+  --gg-gray-700: #666;
+  --gg-gray-1100: oklch(0.38 0 0);
+  --gg-bar-bg: oklch(0.25 0 0 / 0.1);
+  --gg-shadow: rgba(0, 0, 0, 0.2);
+
+  /* Text inks (charts and tables) */
+  --gg-ink: #191919;
+  --gg-ink-2: #666666;
+
+  /* Status: fixed, always paired with an icon and a label */
+  --gg-good: #0aac23;
+  --gg-warning: #fbb315;
+  --gg-serious: #f18a59;
+  --gg-critical: #dc3c3d;
+  --gg-neutral: #999;
+
+  /* Chart chrome on white cards */
+  --gg-grid: #e7e7e7;
+  --gg-axis: #c2c2c2;
+  --gg-series-1: #257de0;
+  --gg-series-2: #f47230;
+  --gg-series-3: #00b894;
+  --gg-series-4: #f2a600;
+
+  --gg-button-height: 32px;
+  --gg-radius-xs: 4px;
+  --gg-radius-sm: 8px;
+  --gg-radius-md: 16px;
+  --gg-radius-lg: 22px;
+  --gg-radius-xl: 42px;
+  --gg-radius-pill: 69px;
+
+  --gg-space-lg: 2.2rem;
+  --gg-space-md: 2rem;
+  --gg-space-sm: 1rem;
+  --gg-space-xs: 0.4rem;
+
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--gg-ink);
+  background: var(--gg-bg-page);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--gg-bg-page);
+}
+
+/* The dark band behind the header and the top of the first panel */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 190px;
+  background: var(--gg-main);
+  z-index: 0;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+a {
+  color: var(--gg-accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+.gg-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+code {
+  padding: 0.15rem 0.45rem;
+  background: var(--gg-bar-bg);
+  border-radius: var(--gg-radius-xs);
+}
+
+/* ---------- Header ---------- */
+
+.gg-header {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gg-space-md);
+  padding: 0 var(--gg-space-md);
+  height: 110px;
+  color: var(--gg-white);
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.gg-brand {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin: 0 0 10px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.gg-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.gg-header-right {
+  margin-left: auto;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--gg-gray-100);
+}
+
+/* ---------- Pills, buttons, inputs ---------- */
+
+.gg-pill,
+.gg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--gg-button-height);
+  padding: 0 1.4rem;
+  border-radius: var(--gg-radius-pill);
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  background: var(--gg-main);
+  color: var(--gg-white);
+}
+.gg-button:hover,
+.gg-pill:hover {
+  background: var(--gg-gray-700);
+  color: var(--gg-white);
+  text-decoration: none;
+}
+.gg-button:focus-visible,
+.gg-pill:focus-visible,
+.gg-input:focus-visible,
+.gg-select:focus-visible {
+  outline: 2px solid var(--gg-accent);
+  outline-offset: 2px;
+}
+
+/* Navigation pills on the dark band */
+.gg-nav .gg-pill {
+  background: transparent;
+  color: var(--gg-white);
+  outline: 1px solid oklch(1 0 0 / 0.35);
+  outline-offset: -1px;
+}
+.gg-nav .gg-pill:hover {
+  background: oklch(1 0 0 / 0.12);
+}
+.gg-nav .gg-pill[aria-current="page"] {
+  background: var(--gg-white);
+  color: var(--gg-main);
+  outline: none;
+}
+
+.gg-button-secondary {
+  background: var(--gg-white);
+  color: var(--gg-main);
+  outline: 1px solid var(--gg-main);
+  outline-offset: -1px;
+}
+.gg-button-secondary:hover {
+  outline: none;
+}
+
+.gg-segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--gg-radius-pill);
+  background: var(--gg-white);
+  outline: 1px solid var(--gg-gray-100);
+  outline-offset: -1px;
+}
+.gg-segmented button {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 0 0.9rem;
+  min-height: 26px;
+  border-radius: var(--gg-radius-pill);
+  cursor: pointer;
+  color: var(--gg-gray-1100);
+}
+.gg-segmented button[aria-pressed="true"] {
+  background: var(--gg-main);
+  color: var(--gg-white);
+}
+
+.gg-input,
+.gg-select {
+  min-height: 30px;
+  border-radius: var(--gg-radius-pill);
+  border: none;
+  outline: 1px solid var(--gg-main);
+  outline-offset: -1px;
+  background: var(--gg-white);
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 13px;
+  color: var(--gg-ink);
+}
+.gg-select {
+  padding-right: 1.6rem;
+}
+
+/* ---------- Layout ---------- */
+
+.gg-main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--gg-space-sm) var(--gg-space-md) var(--gg-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gg-space-md);
+}
+
+.gg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gg-space-sm);
+  padding: var(--gg-space-md);
+  background: var(--gg-bg-pane);
+  border-radius: var(--gg-radius-lg);
+  box-shadow:
+    -8px 8px 14px var(--gg-gray-100),
+    8px -8px 16px var(--gg-white);
+}
+
+.gg-panel > h2 {
+  margin: 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--gg-gray-500);
+  font-size: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.gg-panel > h2 small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--gg-ink-2);
+}
+
+.gg-subheading {
+  margin: 1.6rem 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gg-gray-1100);
+}
+.gg-subheading:first-child {
+  margin-top: 0;
+}
+
+.gg-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gg-space-sm);
+  background: var(--gg-white);
+  border-radius: var(--gg-radius-lg);
+  padding: 1.4rem;
+  min-width: 0;
+}
+.gg-card-small {
+  padding: var(--gg-space-sm);
+}
+.gg-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.gg-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gg-card-head > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.gg-grid {
+  display: grid;
+  gap: var(--gg-space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.gg-grid-wide {
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+}
+
+.gg-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.gg-filters {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gg-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--gg-gray-1100);
+}
+
+.gg-muted {
+  color: var(--gg-ink-2);
+}
+.gg-small {
+  font-size: 12px;
+}
+.gg-error {
+  color: var(--gg-critical);
+}
+
+.gg-headline {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ---------- Status ---------- */
+
+.gg-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gg-ink);
+}
+.gg-status svg {
+  flex: 0 0 auto;
+}
+
+.gg-verdict {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 26px;
+  padding: 0 0.8rem;
+  border-radius: var(--gg-radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gg-white);
+  background: var(--gg-neutral);
+}
+.gg-verdict[data-verdict="RUN"] {
+  background: var(--gg-critical);
+}
+.gg-verdict[data-verdict="GO"] {
+  background: var(--gg-warning);
+  color: #0b0b0b;
+}
+.gg-verdict[data-verdict="FREE"] {
+  background: var(--gg-good);
+}
+.gg-verdict[data-verdict="WAIT"] {
+  background: var(--gg-main);
+}
+
+/* ---------- Stat tiles ---------- */
+
+.gg-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gg-stat-label {
+  font-size: 12.5px;
+  color: var(--gg-ink-2);
+}
+.gg-stat-value {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.gg-stat-hero {
+  font-size: 52px;
+}
+.gg-stat-note {
+  font-size: 12px;
+  color: var(--gg-ink-2);
+}
+
+/* A meter: fill carries severity, the track is a lighter step */
+.gg-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gg-gray-50);
+  overflow: hidden;
+}
+.gg-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* ---------- Tables ---------- */
+
+.gg-table-wrap {
+  overflow-x: auto;
+}
+table.gg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.gg-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--gg-ink-2);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--gg-gray-100);
+  white-space: nowrap;
+}
+.gg-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--gg-gray-20);
+  vertical-align: top;
+}
+.gg-table td.num,
+.gg-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gg-table tr:hover td {
+  background: var(--gg-gray-20);
+}
+.gg-table tr.gg-cancelled td {
+  color: var(--gg-ink-2);
+  text-decoration: line-through;
+}
+.gg-table tr.gg-cancelled td.gg-keep {
+  text-decoration: none;
+}
+
+/* ---------- Route options ---------- */
+
+.gg-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gg-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 16px;
+  align-items: start;
+  padding: 14px 16px;
+  background: var(--gg-white);
+  border-radius: var(--gg-radius-md);
+}
+.gg-option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gg-option-title {
+  font-weight: 600;
+}
+.gg-legs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--gg-gray-1100);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gg-legs .gg-time {
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  min-width: 3.2em;
+}
+.gg-option-arr {
+  text-align: right;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+.gg-option-arr small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--gg-ink-2);
+  margin-top: 4px;
+}
+.gg-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: var(--gg-radius-pill);
+  background: var(--gg-gray-20);
+  color: var(--gg-gray-1100);
+  margin-right: 4px;
+}
+.gg-delay-late {
+  color: var(--gg-critical);
+  font-weight: 600;
+}
+.gg-delay-some {
+  color: #a35a00;
+  font-weight: 600;
+}
+
+/* ---------- Charts ---------- */
+
+.gg-chart {
+  position: relative;
+  width: 100%;
+}
+.gg-chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.gg-chart .gg-axis-label {
+  font-size: 11px;
+  fill: var(--gg-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.gg-chart[data-loading="true"] {
+  opacity: 0.5;
+}
+.gg-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  background: var(--gg-white);
+  color: var(--gg-ink);
+  border-radius: var(--gg-radius-sm);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.gg-tooltip strong {
+  font-size: 13px;
+}
+.gg-tooltip .gg-key {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.gg-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--gg-ink-2);
+}
+.gg-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--key);
+}
+.gg-legend-ramp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--gg-ink-2);
+}
+.gg-legend-ramp i {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.gg-empty {
+  padding: 1.2rem;
+  text-align: center;
+  color: var(--gg-ink-2);
+  font-size: 13px;
+  background: var(--gg-gray-20);
+  border-radius: var(--gg-radius-md);
+}
+
+/* ---------- Scrollbars (as in the design source) ---------- */
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--gg-gray-500);
+  border-radius: 20px;
+}
+
+@media (max-width: 760px) {
+  .gg-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 1rem;
+  }
+  .gg-brand {
+    font-size: 32px;
+  }
+  .gg-header-right {
+    margin-left: 0;
+  }
+  .gg-main {
+    padding: var(--gg-space-sm);
+  }
+  .gg-panel {
+    padding: var(--gg-space-sm);
+  }
+  .gg-grid-wide {
+    grid-template-columns: 1fr;
+  }
+}

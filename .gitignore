@@ -15,3 +15,8 @@ deploy/local/
 research/out/
 __pycache__/
 .ipynb_checkpoints/
+
+# Web UI: dependencies and build output (embedded into the binary at build time)
+web/node_modules/
+internal/webui/dist/*
+!internal/webui/dist/.keep

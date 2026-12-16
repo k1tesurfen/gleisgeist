@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/k1tesurfen/gleisgeist/internal/webui"
 	"log/slog"
 	"net"
 	"net/http"
@@ -61,6 +62,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/stats/segments", s.statsSegments)
 	mux.HandleFunc("GET /api/v1/stats/dice", s.statsDice)
 	mux.HandleFunc("GET /api/v1/stats/ledger", s.statsLedger)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "no such endpoint")
+	})
+	mux.Handle("/", webui.Handler())
 	return logRequests(mux)
 }
 

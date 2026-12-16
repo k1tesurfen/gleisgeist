@@ -8,6 +8,11 @@ Real-time reconnaissance for the Stuttgart commute. Tracking Deutsche Bahn ghost
 - [Analysis program](docs/ANALYSIS.md): the data mining questions and methods
 - [Real-time routing & `gg`](docs/REALTIME.md): live router, freshness, terminal client
 
+## Web UI
+
+`gleisgeist run` serves the web UI at `/` next to the API: live situation and connections, boards and
+journeys, learnings, history with replay, the personal log and health. Source in `web/`.
+
 ## gg on a Mac
 
     make gg-mac                          # builds bin/gg-darwin-arm64 and bin/gg-darwin-amd64

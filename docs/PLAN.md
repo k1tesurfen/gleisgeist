@@ -192,7 +192,7 @@ outside the tailnet.
 | DB access | `pgx` + `sqlc` | Type-safe SQL without an ORM |
 | Migrations | `goose` | Simple, embeddable |
 | Scheduling | In-process scheduler with config-driven windows | No external cron needed |
-| Web UI | **SvelteKit** (static build, embedded into the Go binary), with a charting library | Polished, interactive dashboards. Alternative: Go templates + htmx if we want less JS. **Decide in phase 2** |
+| Web UI | **React + Vite + TypeScript** (static single-page app, embedded into the Go binary), hand-written SVG charts | Analytics, history and live overview; types generated from the OpenAPI contract. See DECISIONS.md |
 | **Terminal client** | **`gg`** in Go with Bubble Tea / Lip Gloss: status, live router, boards, stats, logging, and `gg watch` as a launchd notifier | Primary client. Shares types with the backend |
 | Mac notifications | `gg watch` → native macOS notifications (helper to be chosen) | Plus browser notifications in the web UI |
 | Router | Own **Connection Scan Algorithm** in Go over our small network; later with delay distributions (expected arrival time) | Microsecond queries, re-run on every change |
@@ -271,7 +271,7 @@ running is history lost for the learning component.
 - A1 segment model, A2 forecast evaluation, A3 vehicle cycles, A4 stress lead/lag, A6 reason codes,
   A7 cancellation honesty, A8 transfer reliability.
 - Productionize what works: our own forecasts in the router, transfer probabilities, tuned alerts.
-- Web UI v1 with analytics dashboards. Decide between SvelteKit and htmx.
+- Web UI v1 with analytics dashboards (done: React single-page app, see DECISIONS.md).
 
 ### Phase 5 – Personal layer (started: `gg log`, ledger)
 - `gg log`, then the Android app (separate repository): logging, odyssey mode with location,
@@ -288,7 +288,7 @@ running is history lost for the learning component.
 
 ## 8. Open questions and decisions
 
-- [ ] Web UI: SvelteKit or Go templates + htmx? (Phase 4)
+- [x] Web UI: React, Vite and TypeScript, embedded into the binary (see DECISIONS.md)
 - [x] macOS notification helper for `gg watch`: terminal-notifier when installed, otherwise osascript
 - [ ] Which train-link data does OpenBoards provide (through-running, joins/splits) for vehicle cycles (A3)?
 - [ ] Download the OpenBoards OpenAPI spec from the portal (needs login) for the client

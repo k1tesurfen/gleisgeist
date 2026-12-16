@@ -1,0 +1,1 @@
+The web UI build output goes here (npm run build in web/). Kept so the Go embed always has a file.

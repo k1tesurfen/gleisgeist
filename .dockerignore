@@ -3,3 +3,7 @@ bin
 deploy/.env
 *.env
 docs
+web/node_modules
+internal/webui/dist
+research/out
+aule-admin-styles.css
