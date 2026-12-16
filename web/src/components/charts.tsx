@@ -62,6 +62,8 @@ export function LineChart({
   reference,
   loading,
   label,
+  xTicks: xTicksFixed,
+  xTickFormat,
 }: {
   series: LineSeries[];
   height?: number;
@@ -72,6 +74,10 @@ export function LineChart({
   reference?: { value: number; label: string };
   loading?: boolean;
   label: string;
+  /** Fixed tick positions (e.g. the few categories of a numeric axis); default: evenly spaced. */
+  xTicks?: number[];
+  /** Short format for tick labels; default: xFormat (which the tooltip always uses). */
+  xTickFormat?: (t: number) => string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -92,7 +98,8 @@ export function LineChart({
   const y = (v: number) => m.top + h - ((v - lo) / (hi - lo || 1)) * h;
 
   const xTickCount = Math.max(2, Math.floor(w / 110));
-  const xTicks = Array.from({ length: xTickCount }, (_, i) => t0 + ((t1 - t0) * i) / (xTickCount - 1));
+  const xTicks = xTicksFixed ?? Array.from({ length: xTickCount }, (_, i) => t0 + ((t1 - t0) * i) / (xTickCount - 1));
+  const tickLabel = xTickFormat ?? xFormat;
 
   const paths = series.map((s) => {
     let d = "";
@@ -161,7 +168,7 @@ export function LineChart({
         <line x1={m.left} x2={m.left + w} y1={y(lo)} y2={y(lo)} stroke="var(--gg-axis)" strokeWidth="1" />
         {xTicks.map((t, i) => (
           <text key={i} className="gg-axis-label" x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"}>
-            {xFormat(t)}
+            {tickLabel(t)}
           </text>
         ))}
         {reference && (

@@ -261,6 +261,8 @@ export function Learnings() {
                       points: rows.map((r) => ({ t: Number(r.horizon_min), v: n(r.mean_abs_error_min) })).sort((a, b) => a.t - b.t),
                     }))}
                     xFormat={(t) => `${t} min ahead`}
+                    xTicks={[...new Set(d.rows.map((r) => Number(r.horizon_min)))].sort((a, b) => a - b)}
+                    xTickFormat={(t) => `${t} min`}
                     yFormat={(v) => `${num(v)} min`}
                     yMin={0}
                     height={220}
