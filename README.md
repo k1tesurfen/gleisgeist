@@ -17,7 +17,7 @@ journeys, learnings, history with replay, the personal log and health. Source in
 
     make gg-mac                          # builds bin/gg-darwin-arm64 and bin/gg-darwin-amd64
     install bin/gg-darwin-arm64 /usr/local/bin/gg
-    mkdir -p ~/.config/gg && echo "http://<server>:8080" > ~/.config/gg/server
+    mkdir -p ~/.config/gg && echo "https://<server>.<tailnet>.ts.net:8443" > ~/.config/gg/server
     gg                                   # status
     gg work                              # live router (q to quit)
     gg watch --install                   # background notifications via launchd

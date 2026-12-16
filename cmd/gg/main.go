@@ -45,7 +45,7 @@ Commands:
   stations               list station keys
 
 The server URL comes from -server, $GG_SERVER or the file ~/.config/gg/server (one line, e.g.
-http://<server-tailnet-address>:8080). Keep it out of any repository.
+https://<server>.<tailnet>.ts.net:8443). Keep it out of any repository.
 `
 
 func main() {

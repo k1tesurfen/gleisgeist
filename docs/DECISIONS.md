@@ -47,8 +47,10 @@ Each entry: what was decided, why, and how to revisit it.
   and 0 minutes, to stay well inside the OpenBoards rate limit.
 - **Request pacing:** DB APIs at most one request per 250 ms (4 req/s of the allowed 10), VVS one
   request per 2 s.
-- **API bind address** comes from `deploy/.env` (`GLEISGEIST_API_BIND`, the server's Tailscale address),
-  never from the repository.
+- **The API listens on 127.0.0.1 on the server** and reaches the tailnet through `tailscale serve`
+  (HTTPS with a real certificate, tailnet only, on its own port so other services keep theirs). Bind
+  address and port come from `deploy/.env`, never from the repository. HTTPS also allows installing
+  the web UI as a PWA later.
 
 ## Personal data
 
