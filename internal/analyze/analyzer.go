@@ -230,12 +230,22 @@ func (a *Analyzer) headline(s *Situation, c Corridor) string {
 	return strings.Join(parts, "; ")
 }
 
-// tramLines returns the Stadtbahn lines seen at a last-mile stop during the last two weeks.
+// tramLines returns the regular Stadtbahn lines of a last-mile stop: lines with at least
+// minLineShare of its departures during the last two weeks and a number in their name. Diversions,
+// depot runs and odd names (a bare "U") stay out of the status; the router still uses those trips.
+// minLineShare is the share of a stop's departures a line needs to count as one of its lines.
+const minLineShare = 0.03
+
 func (a *Analyzer) tramLines(ctx context.Context, stop string) ([]string, error) {
 	rows, err := a.Pool.Query(ctx, `
-		SELECT DISTINCT j.line FROM stop_event e JOIN journey j ON j.id = e.journey_id
-		WHERE e.station_key = $1 AND j.type = 'STADTBAHN' AND e.sched > now() - interval '14 days'
-		ORDER BY 1`, stop)
+		SELECT line FROM (
+			SELECT j.line, count(*) AS n, sum(count(*)) OVER () AS total
+			FROM stop_event e JOIN journey j ON j.id = e.journey_id
+			WHERE e.station_key = $1 AND e.kind = 'D' AND j.type = 'STADTBAHN'
+			  AND e.sched > now() - interval '14 days' AND j.line ~ '[0-9]'
+			GROUP BY j.line) l
+		WHERE n >= $2 * total
+		ORDER BY 1`, stop, minLineShare)
 	if err != nil {
 		return nil, err
 	}

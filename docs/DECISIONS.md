@@ -150,6 +150,10 @@ Each entry: what was decided, why, and how to revisit it.
   +30 the router knew only the trains arriving in Nürtingen within about 45 minutes, which was often
   nothing when leaving the office. This costs about 24 more DB requests a minute (about 95 in all,
   of 600 allowed). Revert the windows in `config/gleisgeist.yaml` if the archive grows too fast.
+- **The Stadtbahn status counts regular lines only:** lines with at least 3% of a stop's departures
+  in the last two weeks and a number in their name. At Dobelstraße the archive had a few U15 and
+  U13 trips (diversions, depot runs) and one trip named just "U"; they made the status watch lines
+  that do not serve the stop. The router still uses every trip that really stops there.
 - **Door walks are not run in the search.** The run search starts after the normal door walk; only
   walks and transfers inside the network are run. Simpler, and you rarely know you have to run
   before you leave.
