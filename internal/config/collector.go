@@ -11,6 +11,9 @@ import (
 type Collector struct {
 	// HighWindows are local-time ranges ("05:30-10:30") on weekdays with high-frequency polling.
 	HighWindows []string `yaml:"high_windows"`
+	// QuietHours are local-time ranges ("01:00-04:00"), every day, in which nothing is polled: the
+	// sources return unusable data at night. Hot mode does not override them.
+	QuietHours []string `yaml:"quiet_hours"`
 	// DB OpenBoards polling per station tier.
 	DBTiers map[string]DBTier `yaml:"db_tiers"`
 	// VVS departure monitor polling for Stadtbahn stops and the VVS disruption feed.
@@ -23,6 +26,7 @@ type Collector struct {
 	} `yaml:"boost"`
 
 	windows []clockRange
+	quiet   []clockRange
 }
 
 // Interval is a pair of polling intervals inside and outside the high windows.
@@ -47,10 +51,19 @@ func (c *Collector) validate() error {
 	for _, w := range c.HighWindows {
 		r, err := parseClockRange(w)
 		if err != nil {
-			errs = append(errs, err)
+			errs = append(errs, fmt.Errorf("high_windows: %w", err))
 			continue
 		}
 		c.windows = append(c.windows, r)
+	}
+	c.quiet = nil
+	for _, w := range c.QuietHours {
+		r, err := parseClockRange(w)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("quiet_hours: %w", err))
+			continue
+		}
+		c.quiet = append(c.quiet, r)
 	}
 	for name, t := range c.DBTiers {
 		if !validTiers[name] {
@@ -77,6 +90,18 @@ func (c *Collector) IsHigh(t time.Time) bool {
 	return false
 }
 
+// QuietUntil reports whether t falls into quiet hours and, if so, when they end (in t's location).
+func (c *Collector) QuietUntil(t time.Time) (time.Time, bool) {
+	m := t.Hour()*60 + t.Minute()
+	for _, r := range c.quiet {
+		if m >= r.from && m < r.to {
+			y, mo, d := t.Date()
+			return time.Date(y, mo, d, r.to/60, r.to%60, 0, 0, t.Location()), true
+		}
+	}
+	return time.Time{}, false
+}
+
 // Pick returns the interval for time t.
 func (i Interval) Pick(c *Collector, t time.Time) time.Duration {
 	if c.IsHigh(t) {
@@ -88,15 +113,15 @@ func (i Interval) Pick(c *Collector, t time.Time) time.Duration {
 func parseClockRange(s string) (clockRange, error) {
 	from, to, ok := strings.Cut(s, "-")
 	if !ok {
-		return clockRange{}, fmt.Errorf("high window %q: want HH:MM-HH:MM", s)
+		return clockRange{}, fmt.Errorf("window %q: want HH:MM-HH:MM", s)
 	}
 	f, err1 := parseClock(from)
 	e, err2 := parseClock(to)
 	if err := errors.Join(err1, err2); err != nil {
-		return clockRange{}, fmt.Errorf("high window %q: %w", s, err)
+		return clockRange{}, fmt.Errorf("window %q: %w", s, err)
 	}
 	if e <= f {
-		return clockRange{}, fmt.Errorf("high window %q: end before start", s)
+		return clockRange{}, fmt.Errorf("window %q: end before start", s)
 	}
 	return clockRange{f, e}, nil
 }

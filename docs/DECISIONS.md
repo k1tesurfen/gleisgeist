@@ -43,6 +43,9 @@ Each entry: what was decided, why, and how to revisit it.
 - **`run` applies migrations and syncs the station scope** when the scope file lists stations the
   database doesn't know. No separate setup step.
 - **High-frequency windows are weekday-only** and ignore public holidays.
+- **Quiet hours 01:00-04:00, every day:** no polling at all, hot mode included. The first full day of
+  collection showed unusable data from the sources in that window. The range is `quiet_hours` in
+  `config/gleisgeist.yaml`; narrow or drop it if night trains turn out to matter.
 - **Hot mode** (boost) polls a station every 20 s for 10 minutes and fetches only the windows at -30
   and 0 minutes, to stay well inside the OpenBoards rate limit.
 - **Request pacing:** DB APIs at most one request per 250 ms (4 req/s of the allowed 10), VVS one

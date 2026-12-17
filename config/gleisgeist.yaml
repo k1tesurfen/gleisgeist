@@ -30,6 +30,9 @@ collector:
   # Weekday local-time ranges with high-frequency polling: the travel windows plus lead time, and from
   # early afternoon on to watch the evening vehicles coming in (vehicle cycles, A3).
   high_windows: ["05:30-10:30", "13:00-19:30"]
+  # Local-time ranges, every day, with no polling at all (hot mode included): at night the sources
+  # return unusable data. A range must not cross midnight.
+  quiet_hours: ["01:00-04:00"]
   # Board windows are 30-minute pages relative to now. The corridor and Hbf look 90 minutes ahead (up to
   # two hours of trains) so the router knows the trains home before you leave the office.
   db_tiers:

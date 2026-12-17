@@ -208,12 +208,13 @@ func cmdHealth(ctx context.Context, c *client) error {
 		FailingJobs int              `json:"failing_jobs"`
 		Sources     []map[string]any `json:"sources"`
 		Jobs        []struct {
-			Job         string    `json:"job"`
-			Interval    string    `json:"interval"`
-			LastError   string    `json:"last_error"`
-			Failures    int       `json:"consecutive_failures"`
-			Boosted     bool      `json:"boosted"`
-			LastSuccess time.Time `json:"last_success"`
+			Job         string     `json:"job"`
+			Interval    string     `json:"interval"`
+			LastError   string     `json:"last_error"`
+			Failures    int        `json:"consecutive_failures"`
+			Boosted     bool       `json:"boosted"`
+			LastSuccess time.Time  `json:"last_success"`
+			PausedUntil *time.Time `json:"paused_until"`
 		} `json:"jobs"`
 	}
 	if err := c.get(ctx, "/health", &r); err != nil {
@@ -226,6 +227,17 @@ func cmdHealth(ctx context.Context, c *client) error {
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", str(s["source"]), str(s["endpoint"]), str(s["requests_1h"]), str(s["failed_1h"]), str(s["avg_ms"]), clock(s["last_success"]))
 	}
 	tw.Flush()
+	paused := 0
+	var until time.Time
+	for _, j := range r.Jobs {
+		if j.PausedUntil != nil {
+			paused++
+			until = *j.PausedUntil
+		}
+	}
+	if paused > 0 {
+		fmt.Printf("\n  quiet hours: %d of %d jobs paused until %s\n", paused, len(r.Jobs), until.Local().Format("15:04"))
+	}
 	for _, j := range r.Jobs {
 		if j.Failures > 0 || j.Boosted {
 			fmt.Printf("  %s every %s boosted=%v failures=%d %s\n", j.Job, j.Interval, j.Boosted, j.Failures, j.LastError)

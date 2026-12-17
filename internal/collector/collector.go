@@ -55,6 +55,8 @@ type JobHealth struct {
 	LastError   string    `json:"last_error,omitempty"`
 	LastNew     int       `json:"last_new_events"`
 	LastChanged int       `json:"last_changed_events"`
+	// PausedUntil is set while the job sleeps through quiet hours.
+	PausedUntil *time.Time `json:"paused_until,omitempty"`
 }
 
 type job struct {
@@ -160,6 +162,15 @@ func (c *Collector) loop(ctx context.Context, j job) {
 		return
 	}
 	for {
+		if until, quiet := c.Config.Collector.QuietUntil(c.now()); quiet {
+			c.pause(j, until)
+			// Spread the restart again, like the first runs.
+			wait := time.Until(until) + time.Duration(rand.Int64N(int64(10*time.Second)))
+			if !sleep(ctx, wait, nil) {
+				return
+			}
+			continue
+		}
 		boosted := c.boosted(j.station)
 		start := c.now()
 		st, err := j.run(ctx, boosted)
@@ -178,10 +189,21 @@ func (c *Collector) loop(ctx context.Context, j job) {
 	}
 }
 
+func (c *Collector) pause(j job, until time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	h := c.health[j.name]
+	if h.PausedUntil == nil {
+		slog.Debug("collector job paused for quiet hours", "job", j.name, "until", until)
+	}
+	h.PausedUntil = &until
+}
+
 func (c *Collector) record(j job, start time.Time, interval time.Duration, st ingest.Stats, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	h := c.health[j.name]
+	h.PausedUntil = nil
 	h.Runs++
 	h.LastRun = start
 	h.Interval = interval.String()

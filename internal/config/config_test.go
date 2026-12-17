@@ -111,6 +111,23 @@ func TestHighWindows(t *testing.T) {
 			t.Errorf("IsHigh(%v) = %v", tc.t, got)
 		}
 	}
+	for _, tc := range []struct {
+		t     time.Time
+		quiet bool
+	}{
+		{time.Date(2026, 12, 16, 0, 59, 0, 0, loc), false},
+		{time.Date(2026, 12, 16, 1, 0, 0, 0, loc), true},
+		{time.Date(2026, 12, 19, 3, 59, 0, 0, loc), true}, // Saturday too
+		{time.Date(2026, 12, 16, 4, 0, 0, 0, loc), false},
+	} {
+		until, quiet := c.Collector.QuietUntil(tc.t)
+		if quiet != tc.quiet {
+			t.Errorf("QuietUntil(%v) quiet = %v", tc.t, quiet)
+		}
+		if quiet && (until.Hour() != 4 || until.Minute() != 0 || until.Day() != tc.t.Day()) {
+			t.Errorf("QuietUntil(%v) until = %v", tc.t, until)
+		}
+	}
 	if len(c.Collector.DBTiers["corridor"].Windows) != 6 {
 		t.Errorf("corridor windows = %v", c.Collector.DBTiers["corridor"].Windows)
 	}

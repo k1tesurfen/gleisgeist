@@ -98,6 +98,7 @@ offered; the paid RIS APIs (Journeys, Stations, Transports, Disruptions) and ISR
 | 05:30–10:30 | **High:** tier 1 every 1 min, tier 2 every 2–3 min | Low |
 | 13:00–19:30 | **High** (from early afternoon, to see the evening vehicles coming in: vehicle cycles, A3) | Low |
 | Rest of the day | **Low:** every 10–15 min | Low |
+| 01:00–04:00 | **Quiet:** no polling (unusable source data at night) | Quiet |
 
 On top of the schedule come the **alert** and **hot** modes (scoped, faster polling while a live
 session runs). See [REALTIME.md §3](REALTIME.md#3-freshness-how-fast-can-it-be).
