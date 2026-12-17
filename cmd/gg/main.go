@@ -40,7 +40,12 @@ Commands:
   train JOURNEY_ID       one journey: every stop with delays, and the history of changes
   log TYPE               log an experience: boarded, arrived, cancelled, overcrowded, no_info, ...
     --station STATION --note TEXT
-  stats [causes|reliability|weekdays]
+  stats [NAME] [key=value ...]
+                         e.g. stats causes, stats commute direction=to_home hours=all
+  walks                  walking and transfer times the router uses (estimate or measured)
+  walks add WALK normal|run SECONDS [NOTE]
+                         store a measurement, e.g. walks add klett-hbf-tief run 75
+  walks rm ID            delete a measurement
   health                 collector and source health
   stations               list station keys
 
@@ -106,6 +111,8 @@ func run(ctx context.Context, args []string) error {
 		return cmdLog(ctx, c, rest)
 	case "stats":
 		return cmdStats(ctx, c, rest)
+	case "walks":
+		return cmdWalks(ctx, c, rest)
 	case "health":
 		return cmdHealth(ctx, c)
 	case "stations":
@@ -158,6 +165,14 @@ func (c *client) post(ctx context.Context, path string, body, v any) error {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	return c.do(req, v)
+}
+
+func (c *client) delete(ctx context.Context, path string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.base+path, nil)
+	if err != nil {
+		return err
+	}
+	return c.do(req, nil)
 }
 
 func (c *client) do(req *http.Request, v any) error {

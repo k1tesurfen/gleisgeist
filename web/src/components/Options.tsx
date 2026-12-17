@@ -13,7 +13,8 @@ function LegLine({ leg, name }: { leg: Leg; name: (k: string) => string }) {
     const mins = leg.dep && leg.arr ? Math.round((Date.parse(leg.arr) - Date.parse(leg.dep)) / 60000) : 0;
     return (
       <li>
-        <span className="gg-time">{clock(leg.dep)}</span> walk {name(leg.from!)} to {name(leg.to!)}, {mins} min
+        <span className="gg-time">{clock(leg.dep)}</span> {leg.run ? "run" : "walk"} {name(leg.from!)} to {name(leg.to!)}, {mins} min
+        {leg.run && <span className="gg-tag" style={{ marginLeft: 6 }}>running</span>}
       </li>
     );
   }
@@ -29,8 +30,10 @@ function LegLine({ leg, name }: { leg: Leg; name: (k: string) => string }) {
       <span className="gg-time">{clock(leg.dep)}</span>
       <Delay min={leg.dep_delay_min} /> <strong>{leg.line}</strong> {name(leg.from!)}
       {leg.platform ? `, pl. ${leg.platform}` : ""} to {name(leg.to!)} {clock(leg.arr)}
+      {leg.arr_platform ? `, pl. ${leg.arr_platform}` : ""}
       <Delay min={leg.arr_delay_min} />
       {leg.transfer_slack_min !== undefined && <span className="gg-muted"> - {leg.transfer_slack_min} min to transfer</span>}
+      {leg.run && <span className="gg-tag" style={{ marginLeft: 6 }}>run to make this transfer</span>}
       {!leg.realtime && <span className="gg-tag" style={{ marginLeft: 6 }}>timetable only</span>}
     </li>
   );
@@ -45,6 +48,7 @@ function OptionRow({ o, name }: { o: Option; name: (k: string) => string }) {
         <div className="gg-option-title">
           {leave}
           <span style={{ marginLeft: 10 }}>
+            {o.pace === "run" && <span className="gg-tag">only if you run</span>}
             {o.best && <span className="gg-tag">fastest</span>}
             {o.tight && <span className="gg-tag">tight transfer</span>}
             {o.estimate && <span className="gg-tag">tram estimated</span>}

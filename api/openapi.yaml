@@ -186,15 +186,24 @@ paths:
     get:
       summary: Statistics (rows of a fixed query)
       description: |
-        reliability (line x hour of day), weekdays, causes (A6), status (time series, ?hours),
-        forecast (A2), segments (A1, ?line), dice (A6), ledger (personal door-to-door trips).
+        reliability (line x hour of day), weekdays (all trains at one station), commute (your own
+        commute per weekday, see below), causes (A6), status (time series, ?hours), forecast (A2),
+        segments (A1, ?line), dice (A6), ledger (personal door-to-door trips).
         All accept ?days. Response: {"rows": [...]} plus query-specific fields.
+
+        commute: trains from the origin to the destination of ?direction (home station and Stuttgart
+        Hbf), departing inside the travel window on weekdays (?hours=window, default) or at any time
+        (?hours=all). Each train counts with the delay you would arrive with: actual minus planned
+        arrival, at least zero; a cancelled train with the arrival of the next train that ran. Rows per
+        ISO weekday: trains, cancelled, avg_delay_min, p50_min, p90_min, late_share (5+ min), days.
       parameters:
         - name: name
           in: path
           required: true
-          schema: { type: string, enum: [reliability, weekdays, causes, status, forecast, segments, dice, ledger] }
+          schema: { type: string, enum: [reliability, weekdays, commute, causes, status, forecast, segments, dice, ledger] }
         - { name: days, in: query, schema: { type: integer } }
+        - { name: direction, in: query, description: "commute only", schema: { type: string, enum: [to_work, to_home], default: to_work } }
+        - { name: hours, in: query, description: "commute only", schema: { type: string, enum: [window, all], default: window } }
       responses:
         "200":
           description: Rows
@@ -204,6 +213,49 @@ paths:
                 type: object
                 properties:
                   rows: { type: array, items: { type: object, additionalProperties: true } }
+
+  /walks:
+    get:
+      summary: Walking and transfer times with estimates, measurements and the effective values
+      description: |
+        Every walk the router uses: transfers within a station (optionally between platform groups)
+        and footpaths between stations. Each has a normal and a running pace. The effective time is
+        the median of the last few measurements, or the configured estimate.
+      parameters:
+        - { name: walk, in: query, description: "Only the measurements of this walk", schema: { type: string } }
+      responses:
+        "200":
+          description: Walks and measurements (newest first)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Walk" } }
+                  measurements: { type: array, items: { $ref: "#/components/schemas/WalkMeasurement" } }
+                  median_of_last: { type: integer }
+
+  /walks/{id}/measurements:
+    post:
+      summary: Store a measured walk (seconds)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/WalkMeasurement" } } }
+      responses:
+        "201": { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/WalkMeasurement" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /walk-measurements/{id}:
+    delete:
+      summary: Delete a measurement
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
 
 components:
   responses:
@@ -326,6 +378,7 @@ components:
         key: { type: string }
         name: { type: string }
         tiers: { type: array, items: { type: string } }
+        covered_by: { type: string, description: "Station whose board delivers this one's events" }
 
     Plan:
       type: object
@@ -356,6 +409,10 @@ components:
         min_transfer_slack_min: { type: integer }
         tight: { type: boolean }
         estimate: { type: boolean, description: "Contains an estimated (frequency) leg" }
+        pace:
+          type: string
+          enum: [normal, run]
+          description: "run: only works when running (see the legs marked run)"
         legs: { type: array, items: { $ref: "#/components/schemas/Leg" } }
 
     Leg:
@@ -375,9 +432,11 @@ components:
         dep_delay_min: { type: integer }
         arr_delay_min: { type: integer }
         platform: { type: string }
+        arr_platform: { type: string }
         realtime: { type: boolean }
         label: { type: string }
-        transfer_slack_min: { type: integer, description: "Slack before the next leg" }
+        transfer_slack_min: { type: integer, description: "Slack before this leg after the minimum transfer time" }
+        run: { type: boolean, description: "This walk, or the transfer before this ride, only works when running" }
 
     UserEvent:
       type: object
@@ -395,3 +454,41 @@ components:
         note: { type: string }
         lat: { type: number }
         lon: { type: number }
+
+    WalkTimes:
+      type: object
+      properties:
+        normal_s: { type: integer }
+        run_s: { type: integer }
+
+    Walk:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [transfer, footpath] }
+        label: { type: string }
+        station: { type: string, description: "transfer: the station; empty for all stations" }
+        from: { type: string, description: "footpath" }
+        to: { type: string, description: "footpath" }
+        platforms: { type: array, items: { type: array, items: { type: string } }, description: "transfer between these two platform groups" }
+        same_platform: { type: boolean }
+        estimate: { $ref: "#/components/schemas/WalkTimes" }
+        measured:
+          type: object
+          properties:
+            normal_s: { type: [integer, "null"] }
+            run_s: { type: [integer, "null"] }
+            normal_count: { type: integer }
+            run_count: { type: integer }
+        effective: { $ref: "#/components/schemas/WalkTimes" }
+
+    WalkMeasurement:
+      type: object
+      required: [pace, seconds]
+      properties:
+        id: { type: integer, format: int64, readOnly: true }
+        walk: { type: string, readOnly: true }
+        pace: { type: string, enum: [normal, run] }
+        seconds: { type: integer, minimum: 1, maximum: 3599 }
+        note: { type: string }
+        at: { type: string, format: date-time }

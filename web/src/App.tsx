@@ -10,6 +10,7 @@ import { Learnings } from "./pages/Learnings";
 import { History } from "./pages/History";
 import { Log } from "./pages/Log";
 import { HealthPage } from "./pages/Health";
+import { Walks } from "./pages/Walks";
 
 const PAGES: { page: string; label: string }[] = [
   { page: "live", label: "Live" },
@@ -17,6 +18,7 @@ const PAGES: { page: string; label: string }[] = [
   { page: "learnings", label: "Learnings" },
   { page: "history", label: "History" },
   { page: "log", label: "Log" },
+  { page: "walks", label: "Walks" },
   { page: "health", label: "Health" },
 ];
 
@@ -42,6 +44,9 @@ export function App() {
       break;
     case "log":
       page = <Log />;
+      break;
+    case "walks":
+      page = <Walks />;
       break;
     case "health":
       page = <HealthPage />;

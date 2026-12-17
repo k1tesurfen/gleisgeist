@@ -24,6 +24,7 @@ import (
 	"github.com/k1tesurfen/gleisgeist/internal/events"
 	"github.com/k1tesurfen/gleisgeist/internal/plan"
 	"github.com/k1tesurfen/gleisgeist/internal/stations"
+	"github.com/k1tesurfen/gleisgeist/internal/walks"
 )
 
 // Server holds the dependencies of the handlers.
@@ -34,6 +35,7 @@ type Server struct {
 	Analyzer  *analyze.Analyzer
 	Collector *collector.Collector
 	Planner   *plan.Planner
+	Walks     *walks.Store
 	Bus       *events.Bus
 	Stations  []stations.Info
 	Version   string
@@ -56,6 +58,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/events", s.listEvents)
 	mux.HandleFunc("GET /api/v1/stats/reliability", s.statsReliability)
 	mux.HandleFunc("GET /api/v1/stats/weekdays", s.statsWeekdays)
+	mux.HandleFunc("GET /api/v1/stats/commute", s.statsCommute)
+	mux.HandleFunc("GET /api/v1/walks", s.listWalks)
+	mux.HandleFunc("POST /api/v1/walks/{id}/measurements", s.postWalkMeasurement)
+	mux.HandleFunc("DELETE /api/v1/walk-measurements/{id}", s.deleteWalkMeasurement)
 	mux.HandleFunc("GET /api/v1/stats/causes", s.statsCauses)
 	mux.HandleFunc("GET /api/v1/stats/status", s.statsStatus)
 	mux.HandleFunc("GET /api/v1/stats/forecast", s.statsForecast)
@@ -111,9 +117,10 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		"name": "gleisgeist", "version": s.Version,
 		"endpoints": []string{"/api/v1/pulse", "/api/v1/situation", "/api/v1/stations", "/api/v1/departures",
 			"/api/v1/journeys/{id}", "/api/v1/health", "/api/v1/route", "/api/v1/advice", "/api/v1/live",
-			"/api/v1/events", "/api/v1/stats/reliability", "/api/v1/stats/weekdays", "/api/v1/stats/causes",
+			"/api/v1/events", "/api/v1/stats/reliability", "/api/v1/stats/weekdays", "/api/v1/stats/commute", "/api/v1/stats/causes",
 			"/api/v1/stats/status", "/api/v1/stats/forecast", "/api/v1/stats/segments", "/api/v1/stats/dice",
-			"/api/v1/stats/ledger"},
+			"/api/v1/stats/ledger", "/api/v1/walks", "/api/v1/walks/{id}/measurements",
+			"/api/v1/walk-measurements/{id}"},
 	})
 }
 

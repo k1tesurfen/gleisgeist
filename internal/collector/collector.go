@@ -223,6 +223,9 @@ func sleep(ctx context.Context, d time.Duration, wake <-chan struct{}) bool {
 func (c *Collector) jobs() []job {
 	var jobs []job
 	for _, s := range c.Stations {
+		if s.CoveredBy != "" {
+			continue // its events come with another station's board
+		}
 		if s.EVA != 0 {
 			tier, ok := c.mergeTiers(s.Tiers)
 			if !ok {

@@ -134,3 +134,39 @@ func TestProfileDefaultsAndWindows(t *testing.T) {
 		t.Errorf("example profile invalid: %v", err)
 	}
 }
+
+func TestNetworkValidation(t *testing.T) {
+	two := Duration(2 * time.Minute)
+	ok := Network{
+		Transfers: []TransferRule{{ID: "default", Normal: two}, {ID: "hbf", Station: "hbf", Normal: two}},
+		Footpaths: []Footpath{{ID: "klett-hbf", From: "klett", To: "hbf", Normal: two}},
+	}
+	if err := ok.validate(); err != nil {
+		t.Fatal(err)
+	}
+	bad := []Network{
+		{Transfers: []TransferRule{{ID: "hbf", Station: "hbf", Normal: two}}},                                           // no general rule
+		{Transfers: []TransferRule{{ID: "default", Normal: two}, {ID: "default2"}}},                                     // two general rules, no time
+		{Transfers: []TransferRule{{ID: "default", Normal: two}, {ID: "x", Platforms: [][]string{{"1"}}, Normal: two}}}, // one group
+		{Transfers: ok.Transfers, Footpaths: []Footpath{{ID: "hbf", From: "a", To: "b", Normal: two}}},                  // duplicate id
+	}
+	for i, n := range bad {
+		if err := n.validate(); err == nil {
+			t.Errorf("case %d: no error", i)
+		}
+	}
+}
+
+func TestScopeCoveredBy(t *testing.T) {
+	base := []ScopeStation{{Key: "hbf", EVA: 1, Tiers: []string{TierHbf}}}
+	good := append(slicesClone(base), ScopeStation{Key: "tief", EVA: 2, CoveredBy: "hbf", Tiers: []string{TierHbf}})
+	if err := ValidateScope(good); err != nil {
+		t.Fatal(err)
+	}
+	bad := append(slicesClone(base), ScopeStation{Key: "tief", EVA: 2, CoveredBy: "nowhere", Tiers: []string{TierHbf}})
+	if err := ValidateScope(bad); err == nil {
+		t.Error("covered_by an unknown station accepted")
+	}
+}
+
+func slicesClone[T any](s []T) []T { return append([]T(nil), s...) }

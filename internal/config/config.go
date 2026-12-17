@@ -91,6 +91,9 @@ func Load(path string) (*Config, error) {
 	if err := c.Collector.validate(); err != nil {
 		return nil, fmt.Errorf("config %s: collector: %w", path, err)
 	}
+	if err := c.Network.validate(); err != nil {
+		return nil, fmt.Errorf("config %s: network: %w", path, err)
+	}
 	// Deployment overrides (Docker): listen address and profile location.
 	if v := os.Getenv("GLEISGEIST_LISTEN"); v != "" {
 		c.Server.Listen = v
@@ -151,8 +154,8 @@ func (c *Config) applyDefaults() {
 	if cc.Boost.Duration == 0 {
 		cc.Boost.Duration = Duration(10 * time.Minute)
 	}
-	if c.Network.DefaultTransfer == 0 {
-		c.Network.DefaultTransfer = Duration(2 * time.Minute)
+	if len(c.Network.Transfers) == 0 {
+		c.Network.Transfers = []TransferRule{{ID: "default", Label: "Change trains", Normal: Duration(2 * time.Minute)}}
 	}
 	if c.Server.Listen == "" {
 		c.Server.Listen = "127.0.0.1:8080"
@@ -201,6 +204,9 @@ type ScopeStation struct {
 	EVA   int      `yaml:"eva"`
 	IFOPT string   `yaml:"ifopt"`
 	Tiers []string `yaml:"tiers"`
+	// CoveredBy names the station whose board already delivers this station's events (Stuttgart Hbf
+	// returns the S-Bahn station below it as well). Such a station is mapped but not polled.
+	CoveredBy string `yaml:"covered_by"`
 }
 
 // LoadScope reads and validates the station scope file.
@@ -228,16 +234,23 @@ func ValidateScope(stations []ScopeStation) error {
 	}
 	var errs []error
 	keys := map[string]bool{}
+	for _, s := range stations {
+		keys[s.Key] = true
+	}
+	seen := map[string]bool{}
 	evas := map[int]bool{}
 	for i, s := range stations {
 		where := fmt.Sprintf("station %d (%q)", i+1, s.Key)
 		if !keyPattern.MatchString(s.Key) {
 			errs = append(errs, fmt.Errorf("%s: key must be lowercase words joined by '-'", where))
 		}
-		if keys[s.Key] {
+		if seen[s.Key] {
 			errs = append(errs, fmt.Errorf("%s: duplicate key", where))
 		}
-		keys[s.Key] = true
+		seen[s.Key] = true
+		if s.CoveredBy != "" && (!keys[s.CoveredBy] || s.CoveredBy == s.Key || s.EVA == 0) {
+			errs = append(errs, fmt.Errorf("%s: covered_by must name another station and needs an eva", where))
+		}
 		if s.EVA == 0 && s.IFOPT == "" {
 			errs = append(errs, fmt.Errorf("%s: needs eva or ifopt", where))
 		}

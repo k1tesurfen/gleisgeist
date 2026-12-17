@@ -164,12 +164,20 @@ func cmdLog(ctx context.Context, c *client, args []string) error {
 func cmdStats(ctx context.Context, c *client, args []string) error {
 	which := "causes"
 	if len(args) > 0 {
-		which = args[0]
+		which, args = args[0], args[1:]
+	}
+	var kv []string
+	for _, a := range args {
+		k, v, ok := strings.Cut(a, "=")
+		if !ok {
+			return fmt.Errorf("stats: expected key=value, got %q", a)
+		}
+		kv = append(kv, k, v)
 	}
 	var r struct {
 		Rows []map[string]any `json:"rows"`
 	}
-	if err := c.get(ctx, "/stats/"+which, &r); err != nil {
+	if err := c.get(ctx, "/stats/"+which+q(kv...), &r); err != nil {
 		return err
 	}
 	if len(r.Rows) == 0 {
@@ -286,4 +294,94 @@ func clock(v any) string {
 		return s
 	}
 	return t.Local().Format("15:04")
+}
+
+// mss formats seconds as m:ss.
+func mss(sec int) string { return fmt.Sprintf("%d:%02d", sec/60, sec%60) }
+
+func cmdWalks(ctx context.Context, c *client, args []string) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "add":
+			if len(args) < 4 {
+				return errors.New("usage: gg walks add WALK normal|run SECONDS [NOTE]")
+			}
+			sec, err := strconv.Atoi(args[3])
+			if err != nil {
+				return fmt.Errorf("seconds: %w", err)
+			}
+			body := map[string]any{"pace": args[2], "seconds": sec}
+			if len(args) > 4 {
+				body["note"] = strings.Join(args[4:], " ")
+			}
+			var m struct {
+				ID int64 `json:"id"`
+			}
+			if err := c.post(ctx, "/walks/"+url.PathEscape(args[1])+"/measurements", body, &m); err != nil {
+				return err
+			}
+			fmt.Printf("stored measurement %d: %s %s %s\n", m.ID, args[1], args[2], mss(sec))
+			return nil
+		case "rm":
+			if len(args) < 2 {
+				return errors.New("usage: gg walks rm ID")
+			}
+			if err := c.delete(ctx, "/walk-measurements/"+url.PathEscape(args[1])); err != nil {
+				return err
+			}
+			fmt.Println("deleted")
+			return nil
+		default:
+			return fmt.Errorf("walks: unknown subcommand %q (add, rm)", args[0])
+		}
+	}
+	type times struct {
+		NormalS int `json:"normal_s"`
+		RunS    int `json:"run_s"`
+	}
+	var r struct {
+		Items []struct {
+			ID        string `json:"id"`
+			Label     string `json:"label"`
+			Estimate  times  `json:"estimate"`
+			Effective times  `json:"effective"`
+			Measured  struct {
+				NormalCount int `json:"normal_count"`
+				RunCount    int `json:"run_count"`
+			} `json:"measured"`
+		} `json:"items"`
+		Measurements []struct {
+			ID      int64     `json:"id"`
+			Walk    string    `json:"walk"`
+			Pace    string    `json:"pace"`
+			Seconds int       `json:"seconds"`
+			At      time.Time `json:"at"`
+		} `json:"measurements"`
+	}
+	if err := c.get(ctx, "/walks", &r); err != nil {
+		return err
+	}
+	src := func(n int) string {
+		if n == 0 {
+			return "estimate"
+		}
+		return fmt.Sprintf("measured %dx", n)
+	}
+	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "WALK\tWALKING\t\tRUNNING\t\tDESCRIPTION")
+	for _, it := range r.Items {
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", it.ID, mss(it.Effective.NormalS), src(it.Measured.NormalCount),
+			mss(it.Effective.RunS), src(it.Measured.RunCount), it.Label)
+	}
+	tw.Flush()
+	if len(r.Measurements) > 0 {
+		fmt.Println("\nlatest measurements:")
+		for i, m := range r.Measurements {
+			if i == 10 {
+				break
+			}
+			fmt.Printf("  %d  %s  %s %s %s\n", m.ID, m.At.Local().Format("02.01. 15:04"), m.Walk, m.Pace, mss(m.Seconds))
+		}
+	}
+	return nil
 }

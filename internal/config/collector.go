@@ -116,17 +116,33 @@ type Server struct {
 	Listen string `yaml:"listen"`
 }
 
-// Network configures the router's footpaths and transfer times.
+// Network configures the router's walks: transfer times within a station, footpaths between stations,
+// and estimated frequent services. Every walk has two paces: normal and run. The values here are
+// estimates; personal measurements (stored in the database, see internal/walks) replace them.
 type Network struct {
-	// DefaultTransfer is the minimum transfer time within a station.
-	DefaultTransfer Duration `yaml:"default_transfer"`
-	// Transfer overrides the minimum transfer time per station key.
-	Transfer map[string]Duration `yaml:"transfer"`
+	// Transfers are minimum times between arriving with one train and departing with another at the
+	// same station. The most specific matching rule wins (see TransferRule).
+	Transfers []TransferRule `yaml:"transfers"`
 	// Footpaths connect stations that are separate stops, e.g. Stuttgart Hbf and the Stadtbahn stop.
 	Footpaths []Footpath `yaml:"footpaths"`
 	// FrequencyLinks estimate frequent services (the Stadtbahn) beyond the real-time horizon: ride time
 	// plus a full headway of waiting.
 	FrequencyLinks []FrequencyLink `yaml:"frequency_links"`
+}
+
+// TransferRule is a minimum transfer time. Without station it applies at every station; without
+// platforms to every pair of platforms. Platforms lists two groups: arriving at one group and
+// departing from the other (either way round). SamePlatform matches arrival and departure at the same
+// platform. Specificity: platforms > same platform > station > none.
+type TransferRule struct {
+	ID           string     `yaml:"id"`
+	Label        string     `yaml:"label"`
+	Station      string     `yaml:"station"`
+	Platforms    [][]string `yaml:"platforms"`
+	SamePlatform bool       `yaml:"same_platform"`
+	Normal       Duration   `yaml:"normal"`
+	// Run is the time when running. Default: half of Normal.
+	Run Duration `yaml:"run"`
 }
 
 // FrequencyLink is a frequent service between two stations, usable in both directions.
@@ -140,7 +156,56 @@ type FrequencyLink struct {
 
 // Footpath is a walk between two stations, usable in both directions.
 type Footpath struct {
-	From string   `yaml:"from"`
-	To   string   `yaml:"to"`
-	Walk Duration `yaml:"walk"`
+	ID     string   `yaml:"id"`
+	Label  string   `yaml:"label"`
+	From   string   `yaml:"from"`
+	To     string   `yaml:"to"`
+	Normal Duration `yaml:"normal"`
+	// Run is the time when running. Default: half of Normal.
+	Run Duration `yaml:"run"`
+}
+
+// RunOr returns run, or half of normal when run is not set.
+func RunOr(run, normal Duration) time.Duration {
+	if run > 0 {
+		return run.D()
+	}
+	return normal.D() / 2
+}
+
+func (n *Network) validate() error {
+	var errs []error
+	ids := map[string]bool{}
+	check := func(id, what string, normal Duration) {
+		if !keyPattern.MatchString(id) {
+			errs = append(errs, fmt.Errorf("%s %q: id must be lowercase words joined by '-'", what, id))
+		}
+		if ids[id] {
+			errs = append(errs, fmt.Errorf("%s %q: duplicate id", what, id))
+		}
+		ids[id] = true
+		if normal <= 0 {
+			errs = append(errs, fmt.Errorf("%s %q: normal time missing", what, id))
+		}
+	}
+	general := 0
+	for _, t := range n.Transfers {
+		check(t.ID, "transfer", t.Normal)
+		if t.Platforms != nil && len(t.Platforms) != 2 {
+			errs = append(errs, fmt.Errorf("transfer %q: platforms needs exactly two groups", t.ID))
+		}
+		if t.Station == "" && t.Platforms == nil && !t.SamePlatform {
+			general++
+		}
+	}
+	if general != 1 {
+		errs = append(errs, fmt.Errorf("transfers: need exactly one general rule (no station, platforms or same_platform), have %d", general))
+	}
+	for _, f := range n.Footpaths {
+		check(f.ID, "footpath", f.Normal)
+		if f.From == "" || f.To == "" {
+			errs = append(errs, fmt.Errorf("footpath %q: from and to are required", f.ID))
+		}
+	}
+	return errors.Join(errs...)
 }

@@ -22,6 +22,9 @@ stations:
   - {key: esslingen,           eva: 8001920, tiers: [corridor]}
   - {key: bad-cannstatt,       eva: 8005769, tiers: [corridor]}
   - {key: stuttgart-hbf,       eva: 8000096, tiers: [corridor, hbf]}
+  # The S-Bahn station below the main station (platforms 101 and 102). Same StaDa station, own EVA
+  # number; the Hbf board already lists its trains, so it is not polled separately.
+  - {key: stuttgart-hbf-tief,  eva: 8098096, name: "Stuttgart Hbf (tief)", ifopt: "de:08111:6118", covered_by: stuttgart-hbf, tiers: [corridor, hbf]}
 
   # Stadtbahn
   - {key: hauptbahnhof-klett,  name: "Hauptbahnhof (Arnulf-Klett-Platz)", ifopt: "de:08111:6112", tiers: [hbf, lastmile]}

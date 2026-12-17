@@ -22,13 +22,45 @@ type Conn struct {
 	DepSched    time.Time
 	ArrSched    time.Time
 	DepPlatform string
+	ArrPlatform string
 	RealTime    bool
+}
+
+// Pace is how fast you move on foot: it selects walking and transfer times.
+type Pace int
+
+const (
+	Normal Pace = iota
+	Run
+)
+
+func (p Pace) String() string {
+	if p == Run {
+		return "run"
+	}
+	return "normal"
+}
+
+// TransferFunc returns the minimum time between arriving at arrPlatform and departing from depPlatform
+// at a station. Platforms may be empty when unknown.
+type TransferFunc func(p Pace, station, arrPlatform, depPlatform string) time.Duration
+
+// StationTransfers is a TransferFunc with one time per station and a default, the same for both paces.
+func StationTransfers(perStation map[string]time.Duration, def time.Duration) TransferFunc {
+	return func(_ Pace, st, _, _ string) time.Duration {
+		if d, ok := perStation[st]; ok {
+			return d
+		}
+		return def
+	}
 }
 
 // Link is a walk or an estimated frequent service between two stations.
 type Link struct {
 	From, To string
 	Duration time.Duration
+	// RunDuration is the time when running (walks only). Zero means the same as Duration.
+	RunDuration time.Duration
 	// Estimate marks a frequent service (e.g. the Stadtbahn beyond the real-time horizon) rather than a
 	// walk. Duration then includes a full headway of waiting.
 	Estimate bool
@@ -37,30 +69,41 @@ type Link struct {
 
 // Network is the input of a query.
 type Network struct {
-	Conns           []Conn // sorted by Dep
-	Links           map[string][]Link
-	Transfer        map[string]time.Duration
-	DefaultTransfer time.Duration
+	Conns    []Conn // sorted by Dep
+	Links    map[string][]Link
+	Transfer TransferFunc
+	// Pace selects walking and transfer times for the search. Routes found at Run pace mark the legs
+	// that would not work at Normal pace.
+	Pace Pace
 	// Exclude lines (e.g. buses) from routing.
 	Exclude func(c *Conn) bool
 }
 
 // NewNetwork sorts connections and indexes links (both directions).
-func NewNetwork(conns []Conn, links []Link, transfer map[string]time.Duration, def time.Duration) *Network {
+func NewNetwork(conns []Conn, links []Link, transfer TransferFunc) *Network {
 	sort.SliceStable(conns, func(i, j int) bool { return conns[i].Dep.Before(conns[j].Dep) })
-	n := &Network{Conns: conns, Links: map[string][]Link{}, Transfer: transfer, DefaultTransfer: def}
+	n := &Network{Conns: conns, Links: map[string][]Link{}, Transfer: transfer}
 	for _, l := range links {
 		n.Links[l.From] = append(n.Links[l.From], l)
-		n.Links[l.To] = append(n.Links[l.To], Link{From: l.To, To: l.From, Duration: l.Duration, Estimate: l.Estimate, Label: l.Label})
+		back := l
+		back.From, back.To = l.To, l.From
+		n.Links[l.To] = append(n.Links[l.To], back)
 	}
 	return n
 }
 
-func (n *Network) transfer(st string) time.Duration {
-	if d, ok := n.Transfer[st]; ok {
-		return d
+func (n *Network) transfer(p Pace, st, arrPlatform, depPlatform string) time.Duration {
+	if n.Transfer == nil {
+		return 2 * time.Minute
 	}
-	return n.DefaultTransfer
+	return n.Transfer(p, st, arrPlatform, depPlatform)
+}
+
+func (l *Link) duration(p Pace) time.Duration {
+	if p == Run && l.RunDuration > 0 && !l.Estimate {
+		return l.RunDuration
+	}
+	return l.Duration
 }
 
 // Leg of a route.
@@ -79,10 +122,16 @@ type Leg struct {
 	DepDelayMin int       `json:"dep_delay_min"`
 	ArrDelayMin int       `json:"arr_delay_min"`
 	Platform    string    `json:"platform,omitempty"`
+	ArrPlatform string    `json:"arr_platform,omitempty"`
 	RealTime    bool      `json:"realtime"`
 	Label       string    `json:"label,omitempty"`
 	// SlackMin is the spare time before this leg after the minimum transfer time (rides after a transfer).
 	SlackMin *int `json:"transfer_slack_min,omitempty"`
+	// Run marks a leg that only works when running: a walk at running pace, or a ride whose transfer
+	// is shorter than the normal minimum transfer time.
+	Run bool `json:"run,omitempty"`
+
+	normalWalk time.Duration // walks: the time at normal pace
 }
 
 // Route is one way from origin to destination.
@@ -95,6 +144,8 @@ type Route struct {
 	MinSlack  *int      `json:"min_transfer_slack_min,omitempty"`
 	Tight     bool      `json:"tight"`    // a transfer with less than 2 minutes of slack
 	Estimate  bool      `json:"estimate"` // contains an estimated leg
+	// Pace is "run" when some leg only works when running, else "normal".
+	Pace string `json:"pace"`
 }
 
 type label struct {
@@ -132,7 +183,11 @@ func (n *Network) Earliest(from, to string, t time.Time) *Route {
 			}
 			ready := l.arr
 			if l.byVehicle {
-				ready = ready.Add(n.transfer(c.From))
+				arrPl := ""
+				if l.conn >= 0 {
+					arrPl = n.Conns[l.conn].ArrPlatform
+				}
+				ready = ready.Add(n.transfer(n.Pace, c.From, arrPl, c.DepPlatform))
 			}
 			if ready.After(c.Dep) {
 				continue
@@ -147,7 +202,7 @@ func (n *Network) Earliest(from, to string, t time.Time) *Route {
 	if _, ok := labels[to]; !ok {
 		return nil
 	}
-	return n.reconstruct(labels, from, to)
+	return n.reconstruct(labels, from, to, t)
 }
 
 func (n *Network) relaxLinks(labels map[string]*label, st string, at time.Time) {
@@ -161,9 +216,9 @@ func (n *Network) relaxLinksDepth(labels map[string]*label, st string, at time.T
 	}
 	for i := range n.Links[st] {
 		lk := &n.Links[st][i]
-		arr := at.Add(lk.Duration)
+		arr := at.Add(lk.duration(n.Pace))
 		if lk.Estimate {
-			arr = arr.Add(n.transfer(st))
+			arr = arr.Add(n.transfer(n.Pace, st, "", ""))
 		}
 		if l, ok := labels[lk.To]; !ok || arr.Before(l.arr) {
 			labels[lk.To] = &label{arr: arr, byVehicle: lk.Estimate, conn: -1, link: lk, linkFrom: st}
@@ -172,7 +227,7 @@ func (n *Network) relaxLinksDepth(labels map[string]*label, st string, at time.T
 	}
 }
 
-func (n *Network) reconstruct(labels map[string]*label, from, to string) *Route {
+func (n *Network) reconstruct(labels map[string]*label, from, to string, start time.Time) *Route {
 	var legs []Leg
 	st := to
 	for guard := 0; st != from && guard < 64; guard++ {
@@ -183,8 +238,9 @@ func (n *Network) reconstruct(labels map[string]*label, from, to string) *Route 
 			if l.link.Estimate {
 				kind = "estimate"
 			}
-			start := l.arr.Add(-l.link.Duration)
-			legs = append(legs, Leg{Kind: kind, From: l.linkFrom, To: st, Dep: start, Arr: l.arr, Label: l.link.Label})
+			d := l.link.duration(n.Pace)
+			legs = append(legs, Leg{Kind: kind, From: l.linkFrom, To: st, Dep: l.arr.Add(-d), Arr: l.arr, Label: l.link.Label,
+				normalWalk: l.link.Duration})
 			st = l.linkFrom
 		case l.conn >= 0:
 			b, a := &n.Conns[l.board], &n.Conns[l.conn]
@@ -192,7 +248,7 @@ func (n *Network) reconstruct(labels map[string]*label, from, to string) *Route 
 				Kind: "ride", Journey: a.Journey, Line: a.Line, Number: a.Number, Type: a.Type,
 				From: b.From, To: a.To, Dep: b.Dep, Arr: a.Arr, DepSched: b.DepSched, ArrSched: a.ArrSched,
 				DepDelayMin: minutes(b.Dep.Sub(b.DepSched)), ArrDelayMin: minutes(a.Arr.Sub(a.ArrSched)),
-				Platform: b.DepPlatform, RealTime: b.RealTime || a.RealTime,
+				Platform: b.DepPlatform, ArrPlatform: a.ArrPlatform, RealTime: b.RealTime || a.RealTime,
 			})
 			st = b.From
 		default:
@@ -200,12 +256,13 @@ func (n *Network) reconstruct(labels map[string]*label, from, to string) *Route 
 		}
 	}
 	slices.Reverse(legs)
-	return finish(legs, n)
+	return finish(legs, n, start)
 }
 
-// finish computes the route summary. Walks before the first ride are scheduled to end at its departure.
-func finish(legs []Leg, n *Network) *Route {
-	r := &Route{Legs: legs}
+// finish computes the route summary. Walks before the first ride are scheduled to end at its departure;
+// at Run pace they are walked at normal pace when that still leaves after start.
+func finish(legs []Leg, n *Network, start time.Time) *Route {
+	r := &Route{Legs: legs, Pace: Normal.String()}
 	first := -1
 	for i, l := range legs {
 		if l.Kind == "ride" {
@@ -214,11 +271,30 @@ func finish(legs []Leg, n *Network) *Route {
 		}
 	}
 	if first > 0 {
-		end := legs[first].Dep
-		for i := first - 1; i >= 0; i-- {
-			d := legs[i].Arr.Sub(legs[i].Dep)
-			legs[i].Arr, legs[i].Dep = end, end.Add(-d)
-			end = legs[i].Dep
+		schedule := func(normal bool) {
+			end := legs[first].Dep
+			for i := first - 1; i >= 0; i-- {
+				d := legs[i].Arr.Sub(legs[i].Dep)
+				if normal && legs[i].Kind == "walk" {
+					d = legs[i].normalWalk
+				}
+				legs[i].Arr, legs[i].Dep = end, end.Add(-d)
+				end = legs[i].Dep
+			}
+		}
+		schedule(false)
+		if n.Pace == Run {
+			saved := slices.Clone(legs[:first])
+			schedule(true)
+			if legs[0].Dep.Before(start) {
+				// Too late at normal pace: these walks need running.
+				copy(legs, saved)
+				for i := range first {
+					if legs[i].Kind == "walk" && legs[i].Arr.Sub(legs[i].Dep) < legs[i].normalWalk {
+						legs[i].Run = true
+					}
+				}
+			}
 		}
 	}
 	r.LeaveAt = legs[0].Dep
@@ -229,29 +305,47 @@ func finish(legs []Leg, n *Network) *Route {
 		r.Dep = r.LeaveAt
 	}
 	var prevArr time.Time
-	var prevStation string
+	var prevStation, prevPlatform string
+	afterWalk := false
 	rides := 0
 	for i := range legs {
 		l := &legs[i]
-		if l.Kind == "estimate" {
+		switch l.Kind {
+		case "estimate":
 			r.Estimate = true
-		}
-		if l.Kind == "ride" {
+		case "walk":
+			// A walk between rides at Run pace: does the next ride still work at normal pace?
+			if i > first && first >= 0 && n.Pace == Run && i+1 < len(legs) && legs[i+1].Kind == "ride" &&
+				l.Dep.Add(l.normalWalk).After(legs[i+1].Dep) {
+				l.Run = true
+			}
+		case "ride":
 			rides++
 			if !prevArr.IsZero() {
-				slack := minutes(l.Dep.Sub(prevArr) - n.transfer(prevStation))
+				gap := l.Dep.Sub(prevArr)
+				var slack int
+				if afterWalk {
+					slack = minutes(gap) // no transfer time after a walk
+				} else {
+					slack = minutes(gap - n.transfer(n.Pace, prevStation, prevPlatform, l.Platform))
+					if n.Pace == Run && gap < n.transfer(Normal, prevStation, prevPlatform, l.Platform) {
+						l.Run = true
+					}
+				}
 				l.SlackMin = &slack
 				if r.MinSlack == nil || slack < *r.MinSlack {
 					r.MinSlack = &slack
 				}
 			}
 		}
-		if l.Kind == "ride" || l.Kind == "estimate" {
-			prevArr, prevStation = l.Arr, l.To
-		} else if !prevArr.IsZero() {
-			// A walk between rides: the next ride's slack counts from the end of the walk, no transfer
-			// time on top.
-			prevArr, prevStation = l.Arr, ""
+		switch {
+		case l.Kind == "ride" || l.Kind == "estimate":
+			prevArr, prevStation, prevPlatform, afterWalk = l.Arr, l.To, l.ArrPlatform, false
+		case !prevArr.IsZero():
+			prevArr, afterWalk = l.Arr, true
+		}
+		if l.Run {
+			r.Pace = Run.String()
 		}
 	}
 	if rides > 0 {

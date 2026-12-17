@@ -80,8 +80,9 @@ Each entry: what was decided, why, and how to revisit it.
 ## Web UI
 
 - **Role:** the fallback client for looking, not for travelling: the live situation and connections,
-  boards and journeys, learnings (analysis), history and replay, the personal log and health. On the
-  move, `gg` and the Android app do the work.
+  boards and journeys, learnings (analysis), history and replay, the personal log, walking times and
+  health. On the move, `gg` and the Android app do the work. It writes only the personal log and
+  walk measurements.
 - **React, Vite and TypeScript as a static single-page app**, embedded into the Go binary
   (`internal/webui`) and served at `/` by `gleisgeist run`. No server-side rendering: the Go API is
   the only backend. Chosen over SvelteKit (no synergy with the rest of the stack, and the owner works
@@ -114,12 +115,37 @@ Each entry: what was decided, why, and how to revisit it.
 - **Verdict thresholds:** MISSED when you would have had to leave more than a minute ago, RUN below
   2 minutes spare, GO below 10, otherwise FREE. The first option becomes WAIT when an earlier
   departure exists that does not arrive sooner.
-- **Transfer times:** 4 minutes at Stuttgart Hbf, 2 at the Stadtbahn stop, 2 elsewhere; walk Hbf to
-  Arnulf-Klett-Platz 7 minutes. A transfer under 2 minutes of slack is flagged `tight`.
+- **Walks have two paces, normal and run.** Transfer times within a station are rules in
+  `config/gleisgeist.yaml` (`network.transfers`): a general rule, per station, same platform, and
+  between two platform groups of a station (e.g. Bad Cannstatt S-Bahn 1-3 to regional 4-8); the most
+  specific match wins. Footpaths between stations have both paces too. All configured values are
+  estimates (Hbf main tracks 4 min, S-Bahn platform 1 min, Klett to main tracks 7 min, Klett to
+  S-Bahn 3 min, running roughly half). A transfer under 2 minutes of slack is flagged `tight`.
+- **Personal measurements replace estimates.** Stored in the database (`walk_measurement`, seconds,
+  per walk id and pace), entered with `gg walks add` or the Walks page. The effective time is the
+  median of the last 5 measurements of a pace; a running time is never above the walking time. Kept
+  in the database rather than the profile file so the web UI can write them and they survive deploys.
+- **Run-only options.** Every plan is searched twice, at normal and at running pace. A route from
+  the running search is added (at most 2) when it needs running somewhere and arrives earlier than
+  every normal option that leaves no more than 2 minutes before it; legs are marked `run` (the walk
+  to run, or the transfer that needs running). Options get `pace: run` ("only if you run").
+- **Platform-dependent transfers are a heuristic inside CSA:** the search keeps one arrival per
+  station, so an earlier arrival at an awkward platform can hide a later one at a convenient
+  platform. Rare on this network; accepted for now.
+- **Stuttgart Hbf (tief) is its own station** (EVA 8098096, the S-Bahn platforms 101/102), so the
+  short Klett to S-Bahn walk is modelled. OpenBoards returns the whole station for either EVA
+  number, so it is not polled separately (`covered_by: stuttgart-hbf`): its events were already in
+  the archive without a station key and are attached when the station is synced.
 - **Buses are excluded** unless asked for (`--bus`).
 - **Plain timetable data** (no real-time yet) is used but marked, so a plan is available hours ahead.
 
 ## Analysis
+
+- **"Which weekday is best for my commute?"** (`/stats/commute`, the default weekday view on the
+  Learnings page): trains from home to Stuttgart Hbf (and back), departing inside the travel window
+  on weekdays. Each train counts with the delay you arrive with, never below zero; a cancelled train
+  counts with the arrival of the next train that ran. The station-wide weekday average (all trains,
+  all hours) is still shown below it, but it hides the rush hour behind quiet hours.
 
 - **Status levels are rule-based** for now: Hbf stress index 0-10 from delay severity, corridor and
   Stadtbahn levels from cancellations and median and maximum delay. Thresholds live in

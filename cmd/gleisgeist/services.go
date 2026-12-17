@@ -25,15 +25,17 @@ import (
 	"github.com/k1tesurfen/gleisgeist/internal/source/vvsefa"
 	"github.com/k1tesurfen/gleisgeist/internal/stations"
 	"github.com/k1tesurfen/gleisgeist/internal/store"
+	"github.com/k1tesurfen/gleisgeist/internal/walks"
 )
 
 // services returns the long-running services besides the collector: analysis and API.
 func services(cfg *config.Config, profile *config.Profile, pool *pgxpool.Pool, bus *events.Bus,
 	col *collector.Collector, st []stations.Info) []func(context.Context) error {
 	an := &analyze.Analyzer{Pool: pool, Config: cfg, Profile: profile, Bus: bus}
-	planner := &plan.Planner{Config: cfg, Profile: profile, Stations: st}
+	ws := &walks.Store{Net: cfg.Network, Pool: pool}
+	planner := &plan.Planner{Config: cfg, Profile: profile, Stations: st, Walks: ws}
 	srv := &api.Server{Pool: pool, Config: cfg, Profile: profile, Analyzer: an, Collector: col, Planner: planner,
-		Bus: bus, Stations: st, Version: version}
+		Walks: ws, Bus: bus, Stations: st, Version: version}
 	return []func(context.Context) error{an.Run, srv.Serve}
 }
 

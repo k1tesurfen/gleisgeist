@@ -99,6 +99,7 @@ type routeLeg struct {
 	RealTime    bool      `json:"realtime"`
 	Label       string    `json:"label"`
 	SlackMin    *int      `json:"transfer_slack_min"`
+	Run         bool      `json:"run"`
 }
 
 type option struct {
@@ -112,6 +113,7 @@ type option struct {
 	Verdict   string     `json:"verdict"`
 	SpareMin  int        `json:"spare_min"`
 	Best      bool       `json:"best"`
+	Pace      string     `json:"pace"`
 }
 
 type plan struct {

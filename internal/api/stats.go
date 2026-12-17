@@ -3,6 +3,9 @@ package api
 import (
 	"net/http"
 	"time"
+
+	"github.com/k1tesurfen/gleisgeist/internal/analyze"
+	"github.com/k1tesurfen/gleisgeist/internal/config"
 )
 
 // Statistics over completed stop events (time type REAL) and cancellations. Learning tier 1.
@@ -69,6 +72,96 @@ func (s *Server) statsWeekdays(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"station": station, "kind": kind, "type": typ, "days": days, "rows": rows})
+}
+
+// statsCommute: the delay you get on your own commute, per weekday. ?direction=to_work|to_home
+// &days=90&hours=window|all
+//
+// Trains: every train from the origin to the destination of the direction (home station and
+// Stuttgart Hbf), not only the ones at one station. Hours: by default only departures inside the travel
+// window of the direction, on weekdays; hours=all takes every hour and day.
+//
+// Each train counts with the delay you would arrive with: its actual arrival minus its planned
+// arrival, never below zero (arriving early is not a gain you can use). A cancelled train counts with
+// the arrival of the next train that ran, minus the cancelled train's planned arrival. Trains whose
+// arrival is not confirmed yet (no actual time) are left out.
+func (s *Server) statsCommute(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	dir := q.Get("direction")
+	if dir == "" {
+		dir = config.ToWork
+	}
+	from, to := s.Profile.Home, analyze.HbfKey
+	switch dir {
+	case config.ToWork:
+	case config.ToHome:
+		from, to = to, from
+	default:
+		writeError(w, http.StatusBadRequest, "direction must be to_work or to_home")
+		return
+	}
+	days := intParam(q.Get("days"), 90)
+	hours := q.Get("hours")
+	if hours != "all" {
+		hours = "window"
+	}
+	winFrom, winTo := 0, 24*60
+	win := s.Profile.Windows[dir]
+	if hours == "window" {
+		f, err1 := clockMinutes(win.From)
+		t, err2 := clockMinutes(win.To)
+		if err1 != nil || err2 != nil {
+			writeError(w, http.StatusInternalServerError, "travel window of "+dir+" not configured")
+			return
+		}
+		winFrom, winTo = f, t
+	}
+	rows, err := queryMaps(r.Context(), s.Pool, `
+		WITH trips AS (
+			SELECT d.journey_id, d.service_date, d.sched AS dep_sched, a.sched AS arr_sched, a.rt AS arr_rt,
+			       (d.cancelled OR a.cancelled) AS cancelled
+			FROM stop_event_delay d
+			JOIN stop_event a ON a.journey_id = d.journey_id AND a.station_key = $2 AND a.kind = 'A'
+			                 AND a.sched > d.sched
+			WHERE d.station_key = $1 AND d.kind = 'D' AND d.type <> 'BUS'
+			  AND d.sched > now() - make_interval(days => $3 + 1) AND a.sched < now() - interval '5 minutes'
+			  AND (a.time_type = 'REAL' OR d.cancelled OR a.cancelled)
+		), picked AS (
+			SELECT t.*, extract(isodow FROM t.dep_sched AT TIME ZONE $4)::int AS weekday,
+			       CASE WHEN NOT t.cancelled THEN greatest(0, extract(epoch FROM t.arr_rt - t.arr_sched))
+			            ELSE (SELECT greatest(0, extract(epoch FROM min(n.arr_rt) - t.arr_sched))
+			                  FROM trips n WHERE NOT n.cancelled AND n.dep_sched >= t.dep_sched)
+			       END AS late_s
+			FROM trips t
+			WHERE t.dep_sched > now() - make_interval(days => $3)
+			  AND ($7 OR (extract(isodow FROM t.dep_sched AT TIME ZONE $4) <= 5
+			       AND extract(hour FROM t.dep_sched AT TIME ZONE $4) * 60 + extract(minute FROM t.dep_sched AT TIME ZONE $4)
+			           BETWEEN $5 AND $6 - 1))
+		)
+		SELECT weekday, count(*) AS trains, count(*) FILTER (WHERE cancelled) AS cancelled,
+		       round(avg(late_s) / 60.0, 1) AS avg_delay_min,
+		       round((percentile_cont(0.5) WITHIN GROUP (ORDER BY late_s) / 60.0)::numeric, 1) AS p50_min,
+		       round((percentile_cont(0.9) WITHIN GROUP (ORDER BY late_s) / 60.0)::numeric, 1) AS p90_min,
+		       round(avg((late_s >= 300)::int), 3) AS late_share,
+		       count(DISTINCT service_date) AS days
+		FROM picked GROUP BY 1 ORDER BY 1`, from, to, days, s.Config.Timezone, winFrom, winTo, hours == "all")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	out := map[string]any{"direction": dir, "from": from, "to": to, "days": days, "hours": hours, "rows": rows}
+	if hours == "window" {
+		out["window"] = map[string]string{"from": win.From, "to": win.To}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func clockMinutes(s string) (int, error) {
+	t, err := time.Parse("15:04", s)
+	if err != nil {
+		return 0, err
+	}
+	return t.Hour()*60 + t.Minute(), nil
 }
 
 // statsCauses: cause codes with how often they appear and the final delay that followed. ?days

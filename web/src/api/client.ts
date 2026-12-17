@@ -13,6 +13,8 @@ export type Plan = S["Plan"];
 export type Option = S["Option"];
 export type Leg = S["Leg"];
 export type UserEvent = S["UserEvent"];
+export type Walk = S["Walk"];
+export type WalkMeasurement = S["WalkMeasurement"];
 
 export type Row = Record<string, unknown>;
 export interface Rows {
@@ -68,6 +70,11 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
   );
 }
 
+export async function del(path: string): Promise<void> {
+  const res = await fetch(BASE + path, { method: "DELETE", headers: { Accept: "application/json" } });
+  if (!res.ok && res.status !== 204) await handle<unknown>(res);
+}
+
 // --- Loosely typed endpoints (not fully described in the contract) ---
 
 export interface StationsResponse {
@@ -107,4 +114,10 @@ export interface Health {
     last_success?: string;
     last_error?: string;
   }[];
+}
+
+export interface WalksResponse {
+  items: Walk[];
+  measurements: WalkMeasurement[];
+  median_of_last: number;
 }

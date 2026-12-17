@@ -32,7 +32,10 @@ Gleisgeist doesn't need to route all of Germany. It routes **one small network**
 - **Trips:** every regional train, S1 and Stadtbahn trip on these stations, with **live** state from our
   own normalized real-time data (not from a third-party planner).
 - **Footpaths:** per station and per platform pair, with walking times, learned personally where
-  possible: Hbf DB → Arnulf-Klett-Platz, cross-platform at Esslingen, etc.
+  possible: Hbf DB → Arnulf-Klett-Platz, cross-platform at Esslingen, etc. Implemented: transfer
+  rules per station, same platform and platform groups, footpaths between stations (Klett, Hbf main
+  tracks, Hbf S-Bahn), each with a normal and a running pace; personal measurements (`gg walks add`,
+  Walks page) replace the estimates. Plans also list connections that only work when running.
 - **Buses:** in the graph, but heavily penalized and shown only as fallback.
 
 ### 2.2 Algorithm
@@ -149,7 +152,7 @@ gg prompt               # ultra-short status for tmux / Starship / SketchyBar
 | Challenge | Approach |
 |---|---|
 | Matching the same train across DB and VVS data | Train number + line + times. Tested with replay; mismatches logged |
-| Platforms and walking times per platform pair | Start with configured defaults; learn from logs |
+| Platforms and walking times per platform pair | Configured estimates, replaced by personal measurements (median of the last 5) |
 | Partial cancellations, extra stops, replacement buses | Model at stop-event level, not trip level |
 | Source outages or stale data | Freshness shown on screen; router degrades to planned times + historic delay, clearly marked |
 | Rate limits | Tiered and scoped polling, never per-client polling of sources |

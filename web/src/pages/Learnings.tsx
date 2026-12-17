@@ -27,6 +27,9 @@ export function Learnings() {
   const kind = route.params.get("kind") || "D";
   const type = route.params.get("type") || "REGIONAL_TRAIN";
 
+  const hours = route.params.get("hours") || "window";
+  const commuteWork = useStats("commute", { direction: "to_work", hours, days });
+  const commuteHome = useStats("commute", { direction: "to_home", hours, days });
   const reliability = useStats("reliability", { station, kind, type, days });
   const weekdays = useStats("weekdays", { station, kind, type, days });
   const causes = useStats("causes", { days });
@@ -78,6 +81,27 @@ export function Learnings() {
           ]}
         />
       </div>
+
+      <Panel
+        title="Which weekday is best for my commute?"
+        note="your trains between home and Stuttgart Hbf; the delay you arrive with, never below zero; a cancelled train counts with the next one that ran"
+      >
+        <div className="gg-filters">
+          <Segmented
+            label="Hours"
+            value={hours}
+            onChange={(v) => setParams({ hours: v === "window" ? undefined : v })}
+            options={[
+              { value: "window", label: "My travel windows" },
+              { value: "all", label: "All day, every day" },
+            ]}
+          />
+        </div>
+        <div className="gg-grid gg-grid-wide">
+          <CommuteWeekdays title="To work" q={commuteWork} />
+          <CommuteWeekdays title="Home" q={commuteHome} />
+        </div>
+      </Panel>
 
       <Panel title="When is it reliable?" note="completed stops with an actual time; station, kind and type from the filters">
         <QueryState q={reliability} empty={(d) => d.rows.length === 0}>
@@ -135,10 +159,10 @@ export function Learnings() {
             const rows = [...d.rows].sort((a, b) => Number(a.weekday) - Number(b.weekday));
             return (
               <ChartOrTable
-                title="Average delay by weekday"
+                title="All trains at this station by weekday"
                 chart={
                   <Columns
-                    label="Average delay in minutes by weekday"
+                    label="Average delay in minutes by weekday, all trains at the station"
                     format={(v) => `${num(v)} min`}
                     bars={rows.map((r) => ({
                       label: WEEKDAYS[Number(r.weekday)],
@@ -332,5 +356,60 @@ export function Learnings() {
         </QueryState>
       </Panel>
     </>
+  );
+}
+
+function CommuteWeekdays({ title, q }: { title: string; q: ReturnType<typeof useStats> }) {
+  return (
+    <Card title={title}>
+      <QueryState q={q} empty={(d) => d.rows.length === 0}>
+        {(d) => {
+          const rows = [...d.rows].sort((a, b) => Number(a.weekday) - Number(b.weekday));
+          const win = d.window as { from: string; to: string } | undefined;
+          const sub = win ? `departures ${win.from} to ${win.to}, weekdays` : "all departures";
+          return (
+            <ChartOrTable
+              title={`Average delay you arrive with (${sub})`}
+              chart={
+                <Columns
+                  label={`Average arrival delay by weekday, ${title.toLowerCase()}`}
+                  format={(v) => `${num(v)} min`}
+                  bars={rows.map((r) => ({
+                    label: WEEKDAYS[Number(r.weekday)],
+                    value: n(r.avg_delay_min) ?? 0,
+                    tip: (
+                      <div>
+                        <strong>{num(r.avg_delay_min)} min</strong> <span className="gg-muted">{WEEKDAYS[Number(r.weekday)]}</span>
+                        <div className="gg-muted">
+                          median {num(r.p50_min)} min, 9 in 10 within {num(r.p90_min)} min, {pct(r.late_share)} 5+ min late
+                        </div>
+                        <div className="gg-muted">
+                          {text(r.trains)} trains on {text(r.days)} days, {text(r.cancelled)} cancelled
+                        </div>
+                      </div>
+                    ),
+                  }))}
+                />
+              }
+              table={
+                <DataTable
+                  rows={rows}
+                  columns={[
+                    { key: "weekday", label: "Day", render: (r) => WEEKDAYS[Number(r.weekday)] },
+                    { key: "days", label: "Days", num: true },
+                    { key: "trains", label: "Trains", num: true },
+                    { key: "avg_delay_min", label: "Avg min", num: true, render: (r) => num(r.avg_delay_min) },
+                    { key: "p50_min", label: "Median", num: true, render: (r) => num(r.p50_min) },
+                    { key: "p90_min", label: "P90", num: true, render: (r) => num(r.p90_min) },
+                    { key: "late_share", label: "5+ late", num: true, render: (r) => pct(r.late_share) },
+                    { key: "cancelled", label: "Cancelled", num: true },
+                  ]}
+                />
+              }
+            />
+          );
+        }}
+      </QueryState>
+    </Card>
   );
 }

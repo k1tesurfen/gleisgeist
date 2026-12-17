@@ -44,14 +44,30 @@ server:
   listen: 127.0.0.1:8080
 
 network:
-  default_transfer: 2m
-  transfer:
-    stuttgart-hbf: 4m
-    hauptbahnhof-klett: 2m
+  # Walking times, all ESTIMATES until measured. Every walk has a normal and a running pace; personal
+  # measurements (gg walks, or the Walks page of the web UI) replace these values. Times are minimum
+  # times: a transfer is possible when the next departure is at least this long after the arrival.
+  #
+  # Transfers within a station: the most specific rule wins (platform groups, then same platform,
+  # then station, then the general rule).
+  transfers:
+    - {id: default, label: "Change trains (any station)", normal: 2m, run: 1m}
+    - {id: same-platform, label: "Change at the same platform", same_platform: true, normal: 1m, run: 30s}
+    - {id: stuttgart-hbf, label: "Stuttgart Hbf, main station tracks", station: stuttgart-hbf, normal: 4m, run: 2m}
+    - {id: stuttgart-hbf-tief, label: "Stuttgart Hbf (tief), S-Bahn platform", station: stuttgart-hbf-tief, normal: 1m, run: 30s}
+    - {id: hauptbahnhof-klett, label: "Stadtbahn Hauptbahnhof (Arnulf-Klett-Platz)", station: hauptbahnhof-klett, normal: 2m, run: 1m}
+    - {id: bad-cannstatt, label: "Bad Cannstatt", station: bad-cannstatt, normal: 3m, run: 90s}
+    - id: bad-cannstatt-sbahn-regional
+      label: "Bad Cannstatt, S-Bahn platforms 1-3 to regional platforms 4-8"
+      station: bad-cannstatt
+      platforms: [["1", "2", "3"], ["4", "5", "6", "7", "8"]]
+      normal: 4m
+      run: 2m
+  # Walks between stations that are separate stops. Both directions.
   footpaths:
-    # DB platforms to the Stadtbahn platforms in the Klett-Passage. A default until personal
-    # measurements exist.
-    - {from: stuttgart-hbf, to: hauptbahnhof-klett, walk: 7m}
+    - {id: klett-hbf, label: "Klett-Passage Stadtbahn to the main station tracks", from: hauptbahnhof-klett, to: stuttgart-hbf, normal: 7m, run: 4m}
+    - {id: klett-hbf-tief, label: "Klett-Passage Stadtbahn to the S-Bahn platform", from: hauptbahnhof-klett, to: stuttgart-hbf-tief, normal: 3m, run: 90s}
+    - {id: hbf-tief-hbf, label: "S-Bahn platform to the main station tracks", from: stuttgart-hbf-tief, to: stuttgart-hbf, normal: 5m, run: 3m}
   frequency_links:
     # The Stadtbahn between Hauptbahnhof and Dobelstraße runs every few minutes on several lines. The
     # departure monitor only looks about 20-30 minutes ahead; beyond that the router uses this estimate.

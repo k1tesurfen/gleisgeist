@@ -493,18 +493,29 @@ export interface paths {
         };
         /**
          * Statistics (rows of a fixed query)
-         * @description reliability (line x hour of day), weekdays, causes (A6), status (time series, ?hours),
-         *     forecast (A2), segments (A1, ?line), dice (A6), ledger (personal door-to-door trips).
+         * @description reliability (line x hour of day), weekdays (all trains at one station), commute (your own
+         *     commute per weekday, see below), causes (A6), status (time series, ?hours), forecast (A2),
+         *     segments (A1, ?line), dice (A6), ledger (personal door-to-door trips).
          *     All accept ?days. Response: {"rows": [...]} plus query-specific fields.
+         *
+         *     commute: trains from the origin to the destination of ?direction (home station and Stuttgart
+         *     Hbf), departing inside the travel window on weekdays (?hours=window, default) or at any time
+         *     (?hours=all). Each train counts with the delay you would arrive with: actual minus planned
+         *     arrival, at least zero; a cancelled train with the arrival of the next train that ran. Rows per
+         *     ISO weekday: trains, cancelled, avg_delay_min, p50_min, p90_min, late_share (5+ min), days.
          */
         get: {
             parameters: {
                 query?: {
                     days?: number;
+                    /** @description commute only */
+                    direction?: "to_work" | "to_home";
+                    /** @description commute only */
+                    hours?: "window" | "all";
                 };
                 header?: never;
                 path: {
-                    name: "reliability" | "weekdays" | "causes" | "status" | "forecast" | "segments" | "dice" | "ledger";
+                    name: "reliability" | "weekdays" | "commute" | "causes" | "status" | "forecast" | "segments" | "dice" | "ledger";
                 };
                 cookie?: never;
             };
@@ -528,6 +539,135 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/walks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Walking and transfer times with estimates, measurements and the effective values
+         * @description Every walk the router uses: transfers within a station (optionally between platform groups)
+         *     and footpaths between stations. Each has a normal and a running pace. The effective time is
+         *     the median of the last few measurements, or the configured estimate.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only the measurements of this walk */
+                    walk?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Walks and measurements (newest first) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items?: components["schemas"]["Walk"][];
+                            measurements?: components["schemas"]["WalkMeasurement"][];
+                            median_of_last?: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/walks/{id}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Store a measured walk (seconds) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WalkMeasurement"];
+                };
+            };
+            responses: {
+                /** @description Stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WalkMeasurement"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/walk-measurements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a measurement */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Error"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -647,6 +787,8 @@ export interface components {
             key?: string;
             name?: string;
             tiers?: string[];
+            /** @description Station whose board delivers this one's events */
+            covered_by?: string;
         };
         Plan: {
             from?: string;
@@ -680,6 +822,11 @@ export interface components {
             tight?: boolean;
             /** @description Contains an estimated (frequency) leg */
             estimate?: boolean;
+            /**
+             * @description run: only works when running (see the legs marked run)
+             * @enum {string}
+             */
+            pace?: "normal" | "run";
             legs?: components["schemas"]["Leg"][];
         };
         Leg: {
@@ -702,10 +849,13 @@ export interface components {
             dep_delay_min?: number;
             arr_delay_min?: number;
             platform?: string;
+            arr_platform?: string;
             realtime?: boolean;
             label?: string;
-            /** @description Slack before the next leg */
+            /** @description Slack before this leg after the minimum transfer time */
             transfer_slack_min?: number;
+            /** @description This walk, or the transfer before this ride, only works when running */
+            run?: boolean;
         };
         UserEvent: {
             /** Format: int64 */
@@ -721,6 +871,44 @@ export interface components {
             note?: string;
             lat?: number;
             lon?: number;
+        };
+        WalkTimes: {
+            normal_s?: number;
+            run_s?: number;
+        };
+        Walk: {
+            id?: string;
+            /** @enum {string} */
+            kind?: "transfer" | "footpath";
+            label?: string;
+            /** @description transfer: the station; empty for all stations */
+            station?: string;
+            /** @description footpath */
+            from?: string;
+            /** @description footpath */
+            to?: string;
+            /** @description transfer between these two platform groups */
+            platforms?: string[][];
+            same_platform?: boolean;
+            estimate?: components["schemas"]["WalkTimes"];
+            measured?: {
+                normal_s?: number | null;
+                run_s?: number | null;
+                normal_count?: number;
+                run_count?: number;
+            };
+            effective?: components["schemas"]["WalkTimes"];
+        };
+        WalkMeasurement: {
+            /** Format: int64 */
+            readonly id?: number;
+            readonly walk?: string;
+            /** @enum {string} */
+            pace: "normal" | "run";
+            seconds: number;
+            note?: string;
+            /** Format: date-time */
+            at?: string;
         };
     };
     responses: {

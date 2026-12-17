@@ -73,7 +73,7 @@ func BuildConns(events []StopEvent) []Conn {
 			conns = append(conns, Conn{
 				Journey: dep.JourneyID, Line: dep.Line, Number: dep.Number, Type: dep.Type,
 				From: a.station, To: b.station, Dep: dep.RT, Arr: arr.RT, DepSched: dep.Sched, ArrSched: arr.Sched,
-				DepPlatform: dep.Platform, RealTime: dep.RealTime || arr.RealTime,
+				DepPlatform: dep.Platform, ArrPlatform: arr.Platform, RealTime: dep.RealTime || arr.RealTime,
 			})
 		}
 	}

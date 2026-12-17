@@ -21,5 +21,7 @@ journeys, learnings, history with replay, the personal log and health. Source in
     gg                                   # status
     gg work                              # live router (q to quit)
     gg watch --install                   # background notifications via launchd
+    gg walks                             # walking and transfer times the router assumes
+    gg walks add klett-hbf-tief run 75   # store your own measurement (seconds)
 
 `brew install terminal-notifier` gives nicer notifications; without it `gg` uses osascript.

@@ -12,6 +12,7 @@ import (
 	"github.com/k1tesurfen/gleisgeist/internal/config"
 	"github.com/k1tesurfen/gleisgeist/internal/router"
 	"github.com/k1tesurfen/gleisgeist/internal/stations"
+	"github.com/k1tesurfen/gleisgeist/internal/walks"
 )
 
 // Planner answers routing questions.
@@ -19,7 +20,13 @@ type Planner struct {
 	Config   *config.Config
 	Profile  *config.Profile
 	Stations []stations.Info
+	// Walks resolves walking and transfer times (estimates plus personal measurements). Optional:
+	// without it the configured estimates are used.
+	Walks *walks.Store
 }
+
+// MaxRunOnly caps the extra options that only work when running.
+const MaxRunOnly = 2
 
 // Plan is the answer to a routing question.
 type Plan struct {
@@ -76,16 +83,55 @@ func (p *Planner) Plan(ctx context.Context, snap *analyze.Snapshot, req Request)
 	if err != nil {
 		return nil, err
 	}
-	n := p.network(evs, req.AllowBus)
+	n := p.network(ctx, evs, req.AllowBus)
 	// The search starts when you can be on the platform.
-	routes, dominated := n.Options(req.From, req.To, req.At.Add(walk), req.Max)
+	start := req.At.Add(walk)
+	routes, dominated := n.Options(req.From, req.To, start, req.Max)
+	// The same search at running pace finds connections that only work when running.
+	n.Pace = router.Run
+	fast, _ := n.Options(req.From, req.To, start, req.Max)
+	routes = MergeRunOnly(routes, fast, MaxRunOnly)
 	return &Plan{
 		From: req.From, To: req.To, At: req.At, WalkMin: int(walk / time.Minute),
 		Options: router.Judge(routes, req.At, walk, dominated), Dominated: dominated, Conns: len(n.Conns),
 	}, nil
 }
 
-func (p *Planner) network(evs []analyze.Event, allowBus bool) *router.Network {
+// MergeRunOnly adds up to max routes from fast (found at running pace) that need running and arrive
+// earlier than every normal route leaving at about the same time or later (from RunLeaveTolerance
+// before). Running only to leave a minute later for the same arrival is not worth an option.
+// The result is ordered by departure.
+func MergeRunOnly(normal, fast []*router.Route, max int) []*router.Route {
+	out := slices.Clone(normal)
+	added := 0
+	for _, f := range fast {
+		if added == max {
+			break
+		}
+		if f.Pace != router.Run.String() {
+			continue
+		}
+		beaten := false
+		for _, r := range normal {
+			if !r.LeaveAt.Before(f.LeaveAt.Add(-RunLeaveTolerance)) && !r.Arr.After(f.Arr) {
+				beaten = true
+				break
+			}
+		}
+		if !beaten {
+			out = append(out, f)
+			added++
+		}
+	}
+	slices.SortStableFunc(out, func(a, b *router.Route) int { return a.LeaveAt.Compare(b.LeaveAt) })
+	return out
+}
+
+// RunLeaveTolerance: a normal route leaving up to this much earlier than a run-only route still
+// counts as an alternative to it.
+const RunLeaveTolerance = 2 * time.Minute
+
+func (p *Planner) network(ctx context.Context, evs []analyze.Event, allowBus bool) *router.Network {
 	rev := make([]router.StopEvent, 0, len(evs))
 	for _, e := range evs {
 		rev = append(rev, router.StopEvent{
@@ -94,22 +140,19 @@ func (p *Planner) network(evs []analyze.Event, allowBus bool) *router.Network {
 			Line: e.Line, Number: e.Number, Type: e.Type,
 		})
 	}
-	var links []router.Link
-	for _, f := range p.Config.Network.Footpaths {
-		links = append(links, router.Link{From: f.From, To: f.To, Duration: f.Walk.D(), Label: "walk"})
-	}
-	for _, f := range p.Config.Network.FrequencyLinks {
-		links = append(links, router.Link{From: f.From, To: f.To, Duration: f.Ride.D() + f.Headway.D(), Estimate: true, Label: f.Label})
-	}
-	transfer := map[string]time.Duration{}
-	for k, v := range p.Config.Network.Transfer {
-		transfer[k] = v.D()
-	}
-	n := router.NewNetwork(router.BuildConns(rev), links, transfer, p.Config.Network.DefaultTransfer.D())
+	ws := p.walkSet(ctx)
+	n := router.NewNetwork(router.BuildConns(rev), ws.Links(), ws.Transfer)
 	if !allowBus {
 		n.Exclude = func(c *router.Conn) bool { return c.Type == "BUS" }
 	}
 	return n
+}
+
+func (p *Planner) walkSet(ctx context.Context) *walks.Set {
+	if p.Walks != nil {
+		return p.Walks.Current(ctx)
+	}
+	return walks.NewSet(p.Config.Network, nil)
 }
 
 // Endpoints returns origin and destination for a direction.

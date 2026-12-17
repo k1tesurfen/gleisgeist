@@ -59,6 +59,9 @@ func renderPlan(p *plan, now time.Time, compact bool) string {
 			leave = fmt.Sprintf("leave in %d min", o.SpareMin)
 		}
 		flags := []string{}
+		if o.Pace == "run" {
+			flags = append(flags, style("only if you run", "yellow"))
+		}
 		if o.Best {
 			flags = append(flags, "fastest")
 		}
@@ -92,11 +95,19 @@ func renderPlan(p *plan, now time.Time, compact bool) string {
 				if !l.RealTime {
 					rt = style(" timetable only", "gray")
 				}
-				fmt.Fprintf(&b, "          %s %-6s %s%s -> %s %s%s%s%s\n", l.Dep.Local().Format("15:04"), l.Line, l.From, pl,
-					l.To, l.Arr.Local().Format("15:04"), delay, slack, rt)
+				run := ""
+				if l.Run {
+					run = style("  RUN to make it", "yellow")
+				}
+				fmt.Fprintf(&b, "          %s %-6s %s%s -> %s %s%s%s%s%s\n", l.Dep.Local().Format("15:04"), l.Line, l.From, pl,
+					l.To, l.Arr.Local().Format("15:04"), delay, slack, rt, run)
 			case "walk":
-				fmt.Fprintf(&b, "          %s walk   %s -> %s (%d min)\n", l.Dep.Local().Format("15:04"), l.From, l.To,
-					int(l.Arr.Sub(l.Dep).Minutes()))
+				how := "walk  "
+				if l.Run {
+					how = style("RUN   ", "yellow")
+				}
+				fmt.Fprintf(&b, "          %s %s %s -> %s (%s)\n", l.Dep.Local().Format("15:04"), how, l.From, l.To,
+					mss(int(l.Arr.Sub(l.Dep).Seconds())))
 			case "estimate":
 				fmt.Fprintf(&b, "          %s %-6s %s -> %s, about %s (estimate)\n", l.Dep.Local().Format("15:04"), l.Label, l.From, l.To,
 					l.Arr.Local().Format("15:04"))
