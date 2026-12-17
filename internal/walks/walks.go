@@ -27,7 +27,36 @@ import (
 const (
 	KindTransfer = "transfer" // within a station, between two trains
 	KindFootpath = "footpath" // between two stations
+	KindDoor     = "door"     // between your door (home or office) and a platform, from the profile
 )
+
+// Door is a walk between a door and a platform. Door walks are personal: they come from the profile,
+// never from the public configuration.
+type Door struct {
+	ID      string
+	Label   string
+	Station string
+	Normal  time.Duration
+}
+
+// DoorsFromProfile lists the door walks of the profile (walk_to_platform), ordered by station key.
+// Their ids are "door-<station key>".
+func DoorsFromProfile(p *config.Profile) []Door {
+	var out []Door
+	for key, d := range p.WalkToPlatform {
+		door := p.Door(key)
+		label := "Door to the platform"
+		switch door {
+		case "home":
+			label = "Home door to the platform"
+		case "office":
+			label = "Office door to the platform"
+		}
+		out = append(out, Door{ID: "door-" + key, Label: label, Station: key, Normal: d.D()})
+	}
+	slices.SortFunc(out, func(a, b Door) int { return strings.Compare(a.Station, b.Station) })
+	return out
+}
 
 // Lastn is how many recent measurements per walk and pace make up the effective time.
 const Lastn = 5
@@ -63,14 +92,15 @@ type Item struct {
 
 // Set is a resolved set of walks. It is immutable once built.
 type Set struct {
-	net   config.Network
-	items []Item
-	byID  map[string]*Item
+	net    config.Network
+	items  []Item
+	byID   map[string]*Item
+	doorOf map[string]string // station key -> door walk id
 }
 
-// NewSet resolves the configured walks with the given measurements (may be nil).
-func NewSet(net config.Network, measured map[string]Measured) *Set {
-	s := &Set{net: net, byID: map[string]*Item{}}
+// NewSet resolves the configured walks and the door walks with the given measurements (may be nil).
+func NewSet(net config.Network, doors []Door, measured map[string]Measured) *Set {
+	s := &Set{net: net, byID: map[string]*Item{}, doorOf: map[string]string{}}
 	for _, t := range net.Transfers {
 		s.items = append(s.items, Item{
 			ID: t.ID, Kind: KindTransfer, Label: t.Label, Station: t.Station, Platforms: t.Platforms,
@@ -83,6 +113,13 @@ func NewSet(net config.Network, measured map[string]Measured) *Set {
 			ID: f.ID, Kind: KindFootpath, Label: f.Label, From: f.From, To: f.To,
 			Estimate: Times{NormalS: secs(f.Normal.D()), RunS: secs(config.RunOr(f.Run, f.Normal))},
 		})
+	}
+	for _, d := range doors {
+		s.items = append(s.items, Item{
+			ID: d.ID, Kind: KindDoor, Label: d.Label, Station: d.Station,
+			Estimate: Times{NormalS: secs(d.Normal), RunS: secs(d.Normal / 2)},
+		})
+		s.doorOf[d.Station] = d.ID
 	}
 	for i := range s.items {
 		it := &s.items[i]
@@ -101,7 +138,17 @@ func NewSet(net config.Network, measured map[string]Measured) *Set {
 	return s
 }
 
-// Items returns all walks, transfers first, in configuration order.
+// Door returns the walking time (normal pace) between the door and the platform at a station, and
+// whether there is a door walk for it.
+func (s *Set) Door(station string) (time.Duration, bool) {
+	id, ok := s.doorOf[station]
+	if !ok {
+		return 0, false
+	}
+	return s.time(id, router.Normal), true
+}
+
+// Items returns all walks: transfers, footpaths, then door walks, in configuration order.
 func (s *Set) Items() []Item { return slices.Clone(s.items) }
 
 // Has reports whether id names a walk.
@@ -194,8 +241,9 @@ type Measurement struct {
 // Store keeps the current Set, reloading measurements from the database when they change and at most
 // once a minute otherwise.
 type Store struct {
-	Net  config.Network
-	Pool *pgxpool.Pool
+	Net   config.Network
+	Doors []Door
+	Pool  *pgxpool.Pool
 
 	mu     sync.Mutex
 	set    *Set
@@ -224,7 +272,7 @@ func (st *Store) Current(ctx context.Context) *Set {
 			measured = m
 		}
 	}
-	st.set, st.loaded = NewSet(st.Net, measured), time.Now()
+	st.set, st.loaded = NewSet(st.Net, st.Doors, measured), time.Now()
 	return st.set
 }
 
@@ -237,7 +285,7 @@ func (st *Store) Invalidate() {
 
 // Add stores a measurement.
 func (st *Store) Add(ctx context.Context, m Measurement) (Measurement, error) {
-	if !NewSet(st.Net, nil).Has(m.Walk) {
+	if !NewSet(st.Net, st.Doors, nil).Has(m.Walk) {
 		return m, fmt.Errorf("%w %q", ErrUnknownWalk, m.Walk)
 	}
 	if m.Pace != "normal" && m.Pace != "run" {

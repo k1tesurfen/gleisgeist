@@ -39,8 +39,10 @@ function LegLine({ leg, name }: { leg: Leg; name: (k: string) => string }) {
   );
 }
 
-function OptionRow({ o, name }: { o: Option; name: (k: string) => string }) {
-  const leave = (o.spare_min ?? 0) <= 0 ? "leave now" : `leave in ${o.spare_min} min (${clock(o.leave_at)})`;
+function OptionRow({ o, plan, name }: { o: Option; plan: Plan; name: (k: string) => string }) {
+  const at = plan.door_from ? `${plan.door_from} ${clock(o.leave_door)}` : clock(o.leave_door ?? o.leave_at);
+  const leave = (o.spare_min ?? 0) <= 0 ? "leave now" : `leave in ${o.spare_min} min (${at})`;
+  const walkMin = (s?: number) => Math.round((s ?? 0) / 60);
   return (
     <div className="gg-option">
       <Verdict verdict={o.verdict} />
@@ -56,14 +58,24 @@ function OptionRow({ o, name }: { o: Option; name: (k: string) => string }) {
           </span>
         </div>
         <ul className="gg-legs">
+          {plan.door_from && (plan.walk_to_platform_s ?? 0) > 0 && (
+            <li>
+              <span className="gg-time">{clock(o.leave_door)}</span> walk from the {plan.door_from} to {name(plan.from ?? "")}, {walkMin(plan.walk_to_platform_s)} min
+            </li>
+          )}
           {(o.legs ?? []).map((l, i) => (
             <LegLine key={i} leg={l} name={name} />
           ))}
+          {o.door_arr && (
+            <li>
+              <span className="gg-time">{clock(o.arr)}</span> walk to the {plan.door_to}, {walkMin(plan.walk_from_platform_s)} min, there at {clock(o.door_arr)}
+            </li>
+          )}
         </ul>
       </div>
       <div className="gg-option-arr">
-        {clock(o.arr)}
-        <small>arrival</small>
+        {clock(o.door_arr ?? o.arr)}
+        <small>{o.door_arr ? `at the ${plan.door_to}` : "arrival"}</small>
       </div>
     </div>
   );
@@ -76,7 +88,7 @@ export function Options({ plan }: { plan: Plan }) {
   return (
     <div className="gg-options">
       {opts.map((o, i) => (
-        <OptionRow key={i} o={o} name={name} />
+        <OptionRow key={i} o={o} plan={plan} name={name} />
       ))}
       {(plan.earlier_departures_not_faster ?? 0) > 0 && (
         <div className="gg-muted gg-small">{plan.earlier_departures_not_faster} earlier departure(s) would not get you there sooner.</div>

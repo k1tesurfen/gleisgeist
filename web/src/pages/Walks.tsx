@@ -8,7 +8,14 @@ import { useStationNames } from "../stations";
 // 95 -> "1:35"
 export const mss = (s: number | null | undefined) => (s === null || s === undefined ? "-" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
+// Door walks share their label; the station tells them apart.
+function title(w: Walk, name: (k: string) => string): string {
+  if (w.kind === "door") return `${w.label}, ${name(w.station ?? "")}`;
+  return w.label || w.id || "";
+}
+
 function where(w: Walk, name: (k: string) => string): string {
+  if (w.kind === "door") return `your door to ${name(w.station ?? "")}`;
   if (w.kind === "footpath") return `${name(w.from ?? "")} to ${name(w.to ?? "")}`;
   const parts = [w.station ? name(w.station) : "any station"];
   if (w.platforms?.length === 2) parts.push(`platforms ${w.platforms[0].join(", ")} to ${w.platforms[1].join(", ")}`);
@@ -64,7 +71,7 @@ export function Walks() {
           <select className="gg-select" value={chosen} onChange={(e) => setWalk(e.target.value)} aria-label="Walk">
             {(walks.data?.items ?? []).map((w) => (
               <option key={w.id} value={w.id}>
-                {w.label || w.id}
+                {title(w, name)}
               </option>
             ))}
           </select>
@@ -98,13 +105,13 @@ export function Walks() {
         </form>
       </Panel>
 
-      <Panel title="Walking and transfer times" note="what the router assumes now; transfers are minimum times between two trains at one station">
+      <Panel title="Walking and transfer times" note="what the router assumes now; transfers are minimum times between two trains at one station; door walks are measured from closing your door to standing on the platform">
         <QueryState q={walks} empty={(d) => d.items.length === 0}>
           {(d) => (
             <DataTable
               rows={d.items.map((w) => ({ w, id: w.id }))}
               columns={[
-                { key: "label", label: "Walk", render: (r) => r.w.label || r.w.id },
+                { key: "label", label: "Walk", render: (r) => title(r.w, name) },
                 { key: "where", label: "Where", render: (r) => where(r.w, name) },
                 {
                   key: "normal",
@@ -125,7 +132,10 @@ export function Walks() {
       <Panel title="Your measurements" note="newest first">
         <QueryState q={walks} empty={(d) => d.measurements.length === 0}>
           {(d) => {
-            const label = (id?: string) => d.items.find((w) => w.id === id)?.label || id || "";
+            const label = (id?: string) => {
+              const w = d.items.find((x) => x.id === id);
+              return w ? title(w, name) : id || "";
+            };
             return (
               <DataTable
                 max={20}

@@ -46,6 +46,7 @@ function CorridorCard({ title, c }: { title: string; c?: Corridor }) {
 
 export function Live({ pulseVersion }: { pulseVersion?: number }) {
   const route = useRoute();
+  const stationName = useStationNames();
   const stations = useStations();
   const direction = route.params.get("direction") ?? "";
   const from = route.params.get("from") ?? "";
@@ -116,7 +117,9 @@ export function Live({ pulseVersion }: { pulseVersion?: number }) {
                     <StatTile label="Late (3+ min)" value={s.stadtbahn?.delayed ?? 0} />
                     <StatTile label="Cancelled" value={s.stadtbahn?.cancelled ?? 0} />
                   </div>
-                  <span className="gg-muted gg-small">Lines: {(s.stadtbahn?.lines ?? []).join(", ") || "none seen yet"}</span>
+                  <span className="gg-muted gg-small">
+                    Lines{s.stadtbahn?.stop ? ` serving ${stationName(s.stadtbahn.stop)}` : ""}: {(s.stadtbahn?.lines ?? []).join(", ") || "none seen yet"}
+                  </span>
                 </Card>
               </div>
               <div className="gg-grid gg-grid-wide">

@@ -29,6 +29,7 @@ stations:
   # Stadtbahn
   - {key: hauptbahnhof-klett,  name: "Hauptbahnhof (Arnulf-Klett-Platz)", ifopt: "de:08111:6112", tiers: [hbf, lastmile]}
   - {key: dobelstrasse,        name: "Dobelstraße",                       ifopt: "de:08111:159",  tiers: [lastmile]}
+  - {key: olgaeck,             name: "Olgaeck",                           ifopt: "de:08111:6119", tiers: [lastmile]}
 
   # Full runs, south (Nürtingen - Tübingen)
   - {key: bempflingen,             eva: 8000865, tiers: [fullrun]}

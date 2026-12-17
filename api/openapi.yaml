@@ -53,7 +53,8 @@ paths:
                 type: object
                 properties:
                   home: { type: string }
-                  work: { type: string }
+                  work: { type: string, description: "Stop you arrive at on the way to work" }
+                  work_leave: { type: string, description: "Stop you leave from on the way home" }
                   stations: { type: array, items: { $ref: "#/components/schemas/Station" } }
 
   /departures:
@@ -304,6 +305,7 @@ components:
           properties:
             level: { $ref: "#/components/schemas/Level" }
             lines: { type: array, items: { type: string } }
+            stop: { type: string, description: "Last-mile stop the lines were taken from (depends on the direction)" }
             departures: { type: integer }
             delayed: { type: integer }
             cancelled: { type: integer }
@@ -387,6 +389,10 @@ components:
         to: { type: string }
         at: { type: string, format: date-time }
         walk_to_platform_min: { type: integer }
+        walk_to_platform_s: { type: integer, description: "Walk from the door (or where you are) to the first platform" }
+        door_from: { type: string, enum: [home, office, door], description: "Set when the first walk starts at a door" }
+        walk_from_platform_s: { type: integer, description: "Walk from the last platform to the door at the destination (0 when unknown)" }
+        door_to: { type: string, enum: [home, office, door] }
         options: { type: array, items: { $ref: "#/components/schemas/Option" } }
         earlier_departures_not_faster: { type: integer }
         network_connections: { type: integer }
@@ -402,6 +408,8 @@ components:
             exists that does not arrive sooner. MISSED: no longer reachable.
         spare_min: { type: integer, description: "Minutes until you must leave" }
         best: { type: boolean, description: "Earliest arrival" }
+        leave_door: { type: string, format: date-time, description: "When to leave the door (or where you are)" }
+        door_arr: { type: string, format: date-time, description: "Arrival at the door at the destination, when a door walk is known" }
         leave_at: { type: string, format: date-time }
         dep: { type: string, format: date-time }
         arr: { type: string, format: date-time }
@@ -465,9 +473,9 @@ components:
       type: object
       properties:
         id: { type: string }
-        kind: { type: string, enum: [transfer, footpath] }
+        kind: { type: string, enum: [transfer, footpath, door] }
         label: { type: string }
-        station: { type: string, description: "transfer: the station; empty for all stations" }
+        station: { type: string, description: "transfer: the station, empty for all stations; door: the station walked to from the door" }
         from: { type: string, description: "footpath" }
         to: { type: string, description: "footpath" }
         platforms: { type: array, items: { type: array, items: { type: string } }, description: "transfer between these two platform groups" }

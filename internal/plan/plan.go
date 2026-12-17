@@ -30,13 +30,20 @@ const MaxRunOnly = 2
 
 // Plan is the answer to a routing question.
 type Plan struct {
-	From      string          `json:"from"`
-	To        string          `json:"to"`
-	At        time.Time       `json:"at"`
-	WalkMin   int             `json:"walk_to_platform_min"`
-	Options   []router.Option `json:"options"`
-	Dominated int             `json:"earlier_departures_not_faster"`
-	Conns     int             `json:"network_connections"`
+	From    string    `json:"from"`
+	To      string    `json:"to"`
+	At      time.Time `json:"at"`
+	WalkMin int       `json:"walk_to_platform_min"`
+	// WalkS is the walk from the door (or where you are) to the first platform; DoorFrom names the
+	// door ("home", "office") when it is a door walk. WalkAfterS and DoorTo are the walk from the last
+	// platform to the door at the destination (zero and empty when unknown).
+	WalkS      int             `json:"walk_to_platform_s"`
+	DoorFrom   string          `json:"door_from,omitempty"`
+	WalkAfterS int             `json:"walk_from_platform_s"`
+	DoorTo     string          `json:"door_to,omitempty"`
+	Options    []router.Option `json:"options"`
+	Dominated  int             `json:"earlier_departures_not_faster"`
+	Conns      int             `json:"network_connections"`
 }
 
 // Request is a routing question.
@@ -75,15 +82,17 @@ func (p *Planner) Plan(ctx context.Context, snap *analyze.Snapshot, req Request)
 	if req.Max <= 0 {
 		req.Max = 4
 	}
-	walk := req.Walk
+	ws := p.walkSet(ctx)
+	walk, doorFrom := req.Walk, ""
 	if walk < 0 {
-		walk = p.Profile.Walk(req.From)
+		walk, doorFrom = p.doorWalk(ws, req.From)
 	}
+	after, doorTo := p.doorWalk(ws, req.To)
 	evs, err := snap.Window(ctx, p.NetworkStations(), req.At.Add(-2*time.Hour), req.At.Add(4*time.Hour))
 	if err != nil {
 		return nil, err
 	}
-	n := p.network(ctx, evs, req.AllowBus)
+	n := p.network(ws, evs, req.AllowBus)
 	// The search starts when you can be on the platform.
 	start := req.At.Add(walk)
 	routes, dominated := n.Options(req.From, req.To, start, req.Max)
@@ -91,11 +100,34 @@ func (p *Planner) Plan(ctx context.Context, snap *analyze.Snapshot, req Request)
 	n.Pace = router.Run
 	fast, _ := n.Options(req.From, req.To, start, req.Max)
 	routes = MergeRunOnly(routes, fast, MaxRunOnly)
+	opts := router.Judge(routes, req.At, walk, dominated)
+	if doorTo != "" {
+		for i := range opts {
+			t := opts[i].Arr.Add(after)
+			opts[i].DoorArr = &t
+		}
+	}
 	return &Plan{
 		From: req.From, To: req.To, At: req.At, WalkMin: int(walk / time.Minute),
-		Options: router.Judge(routes, req.At, walk, dominated), Dominated: dominated, Conns: len(n.Conns),
+		WalkS: secs(walk), DoorFrom: doorFrom, WalkAfterS: secs(after), DoorTo: doorTo,
+		Options: opts, Dominated: dominated, Conns: len(n.Conns),
 	}, nil
 }
+
+// doorWalk is the walk between the door and the platform at a station: a door walk (measured or
+// estimated) when the profile has one for the station, else nothing.
+func (p *Planner) doorWalk(ws *walks.Set, station string) (time.Duration, string) {
+	if d, ok := ws.Door(station); ok {
+		door := p.Profile.Door(station)
+		if door == "" {
+			door = "door"
+		}
+		return d, door
+	}
+	return 0, ""
+}
+
+func secs(d time.Duration) int { return int(d.Round(time.Second) / time.Second) }
 
 // MergeRunOnly adds up to max routes from fast (found at running pace) that need running and arrive
 // earlier than every normal route leaving at about the same time or later (from RunLeaveTolerance
@@ -131,7 +163,7 @@ func MergeRunOnly(normal, fast []*router.Route, max int) []*router.Route {
 // counts as an alternative to it.
 const RunLeaveTolerance = 2 * time.Minute
 
-func (p *Planner) network(ctx context.Context, evs []analyze.Event, allowBus bool) *router.Network {
+func (p *Planner) network(ws *walks.Set, evs []analyze.Event, allowBus bool) *router.Network {
 	rev := make([]router.StopEvent, 0, len(evs))
 	for _, e := range evs {
 		rev = append(rev, router.StopEvent{
@@ -140,7 +172,6 @@ func (p *Planner) network(ctx context.Context, evs []analyze.Event, allowBus boo
 			Line: e.Line, Number: e.Number, Type: e.Type,
 		})
 	}
-	ws := p.walkSet(ctx)
 	n := router.NewNetwork(router.BuildConns(rev), ws.Links(), ws.Transfer)
 	if !allowBus {
 		n.Exclude = func(c *router.Conn) bool { return c.Type == "BUS" }
@@ -152,16 +183,17 @@ func (p *Planner) walkSet(ctx context.Context) *walks.Set {
 	if p.Walks != nil {
 		return p.Walks.Current(ctx)
 	}
-	return walks.NewSet(p.Config.Network, nil)
+	return walks.NewSet(p.Config.Network, walks.DoorsFromProfile(p.Profile), nil)
 }
 
-// Endpoints returns origin and destination for a direction.
+// Endpoints returns origin and destination for a direction. The way home starts at the work_leave
+// stop, which may differ from the stop you arrive at in the morning.
 func (p *Planner) Endpoints(direction string) (from, to string, err error) {
 	switch direction {
 	case config.ToWork:
 		return p.Profile.Home, p.Profile.Work, nil
 	case config.ToHome:
-		return p.Profile.Work, p.Profile.Home, nil
+		return p.Profile.LeaveStop(), p.Profile.Home, nil
 	}
 	return "", "", fmt.Errorf("direction must be %s or %s", config.ToWork, config.ToHome)
 }

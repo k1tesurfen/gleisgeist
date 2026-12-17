@@ -167,7 +167,7 @@ func (s *Server) situation(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) stations(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"stations": s.Stations, "network": s.Planner.NetworkStations(),
-		"home": s.Profile.Home, "work": s.Profile.Work})
+		"home": s.Profile.Home, "work": s.Profile.Work, "work_leave": s.Profile.LeaveStop()})
 }
 
 // departures: ?station=key&kind=D|A&from=RFC3339&minutes=60&type=STADTBAHN

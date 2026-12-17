@@ -119,7 +119,10 @@ export interface paths {
                     content: {
                         "application/json": {
                             home?: string;
+                            /** @description Stop you arrive at on the way to work */
                             work?: string;
+                            /** @description Stop you leave from on the way home */
+                            work_leave?: string;
                             stations?: components["schemas"]["Station"][];
                         };
                     };
@@ -720,6 +723,8 @@ export interface components {
             stadtbahn?: {
                 level?: components["schemas"]["Level"];
                 lines?: string[];
+                /** @description Last-mile stop the lines were taken from (depends on the direction) */
+                stop?: string;
                 departures?: number;
                 delayed?: number;
                 cancelled?: number;
@@ -796,6 +801,17 @@ export interface components {
             /** Format: date-time */
             at?: string;
             walk_to_platform_min?: number;
+            /** @description Walk from the door (or where you are) to the first platform */
+            walk_to_platform_s?: number;
+            /**
+             * @description Set when the first walk starts at a door
+             * @enum {string}
+             */
+            door_from?: "home" | "office" | "door";
+            /** @description Walk from the last platform to the door at the destination (0 when unknown) */
+            walk_from_platform_s?: number;
+            /** @enum {string} */
+            door_to?: "home" | "office" | "door";
             options?: components["schemas"]["Option"][];
             earlier_departures_not_faster?: number;
             network_connections?: number;
@@ -811,6 +827,16 @@ export interface components {
             spare_min?: number;
             /** @description Earliest arrival */
             best?: boolean;
+            /**
+             * Format: date-time
+             * @description When to leave the door (or where you are)
+             */
+            leave_door?: string;
+            /**
+             * Format: date-time
+             * @description Arrival at the door at the destination, when a door walk is known
+             */
+            door_arr?: string;
             /** Format: date-time */
             leave_at?: string;
             /** Format: date-time */
@@ -879,9 +905,9 @@ export interface components {
         Walk: {
             id?: string;
             /** @enum {string} */
-            kind?: "transfer" | "footpath";
+            kind?: "transfer" | "footpath" | "door";
             label?: string;
-            /** @description transfer: the station; empty for all stations */
+            /** @description transfer: the station, empty for all stations; door: the station walked to from the door */
             station?: string;
             /** @description footpath */
             from?: string;

@@ -114,6 +114,8 @@ type option struct {
 	SpareMin  int        `json:"spare_min"`
 	Best      bool       `json:"best"`
 	Pace      string     `json:"pace"`
+	LeaveDoor time.Time  `json:"leave_door"`
+	DoorArr   *time.Time `json:"door_arr"`
 }
 
 type plan struct {
@@ -121,6 +123,10 @@ type plan struct {
 	To        string    `json:"to"`
 	At        time.Time `json:"at"`
 	WalkMin   int       `json:"walk_to_platform_min"`
+	WalkS     int       `json:"walk_to_platform_s"`
+	DoorFrom  string    `json:"door_from"`
+	WalkAfter int       `json:"walk_from_platform_s"`
+	DoorTo    string    `json:"door_to"`
 	Options   []option  `json:"options"`
 	Dominated int       `json:"earlier_departures_not_faster"`
 	Conns     int       `json:"network_connections"`

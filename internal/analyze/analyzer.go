@@ -158,12 +158,24 @@ func (a *Analyzer) Compute(ctx context.Context, snap *Snapshot) (*Situation, err
 	}
 	s.ToHome = ComputeCorridor(toHome)
 
-	lines, err := a.tramLines(ctx, work)
+	// Direction: the active travel window, counting the lead time before it.
+	s.Direction = a.Profile.ActiveDirection(now)
+	if s.Direction == "" {
+		s.Direction = a.Profile.ActiveDirection(now.Add(leadTime))
+	}
+
+	// The Stadtbahn lines that matter: on the way home those serving the stop you leave from (it may
+	// differ from the morning stop), otherwise those serving the work stop.
+	tramStop := work
+	if s.Direction == config.ToHome {
+		tramStop = a.Profile.LeaveStop()
+	}
+	lines, err := a.tramLines(ctx, tramStop)
 	if err != nil {
 		return nil, err
 	}
 	var trams []Event
-	for _, st := range []string{TramHub, work} {
+	for _, st := range []string{TramHub, tramStop} {
 		ev, err := snap.AtStation(ctx, st, "D", now.Add(-10*time.Minute), now.Add(30*time.Minute))
 		if err != nil {
 			return nil, err
@@ -171,12 +183,7 @@ func (a *Analyzer) Compute(ctx context.Context, snap *Snapshot) (*Situation, err
 		trams = append(trams, ev...)
 	}
 	s.Tram = ComputeTram(trams, lines)
-
-	// Direction: the active travel window, counting the lead time before it.
-	s.Direction = a.Profile.ActiveDirection(now)
-	if s.Direction == "" {
-		s.Direction = a.Profile.ActiveDirection(now.Add(leadTime))
-	}
+	s.Tram.Stop = tramStop
 
 	var corridor Corridor
 	switch s.Direction {
@@ -223,12 +230,12 @@ func (a *Analyzer) headline(s *Situation, c Corridor) string {
 	return strings.Join(parts, "; ")
 }
 
-// tramLines returns the Stadtbahn lines seen at the work stop during the last two weeks.
-func (a *Analyzer) tramLines(ctx context.Context, work string) ([]string, error) {
+// tramLines returns the Stadtbahn lines seen at a last-mile stop during the last two weeks.
+func (a *Analyzer) tramLines(ctx context.Context, stop string) ([]string, error) {
 	rows, err := a.Pool.Query(ctx, `
 		SELECT DISTINCT j.line FROM stop_event e JOIN journey j ON j.id = e.journey_id
 		WHERE e.station_key = $1 AND j.type = 'STADTBAHN' AND e.sched > now() - interval '14 days'
-		ORDER BY 1`, work)
+		ORDER BY 1`, stop)
 	if err != nil {
 		return nil, err
 	}

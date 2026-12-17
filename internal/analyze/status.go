@@ -159,6 +159,7 @@ func ComputeCorridor(legs []Leg) Corridor {
 type Tram struct {
 	Level     string   `json:"level"`
 	Lines     []string `json:"lines"`
+	Stop      string   `json:"stop,omitempty"` // the last-mile stop the lines were taken from
 	Total     int      `json:"departures"`
 	Delayed   int      `json:"delayed"` // 3+ minutes
 	Cancelled int      `json:"cancelled"`

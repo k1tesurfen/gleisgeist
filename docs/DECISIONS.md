@@ -57,6 +57,16 @@ Each entry: what was decided, why, and how to revisit it.
 - **Personal settings live in a git-ignored profile** (`config/profile.yaml` locally,
   `deploy/local/profile.yaml` on the server): home and work station, walking times, travel windows.
   Without it, defaults are used (Nürtingen, Dobelstraße, generic windows).
+- **Two work stops.** `work` is the stop you arrive at on the way to work, `work_leave` the stop the
+  way home starts at (defaults to `work`). Advice, the router endpoints and the Stadtbahn status use
+  the one that fits the direction. Which stops they are is personal and lives only in the profile;
+  the public station scope just lists both stops as last-mile stops.
+- **Door walks are personal.** `walk_to_platform` in the profile is the walk between your door
+  (home or office) and the platform of a station, in both directions. Each one becomes a measurable
+  walk `door-<station key>` (normal pace counts; running is half the estimate until measured). The
+  planner starts the search after the door walk and adds the walk at the destination, so options
+  show when to leave the door and when you are at the door at the other end. Door walks stay out of
+  `config/gleisgeist.yaml` because they reveal where you live and work.
 
 ## API and clients
 
@@ -136,6 +146,13 @@ Each entry: what was decided, why, and how to revisit it.
   short Klett to S-Bahn walk is modelled. OpenBoards returns the whole station for either EVA
   number, so it is not polled separately (`covered_by: stuttgart-hbf`): its events were already in
   the archive without a station key and are attached when the station is synced.
+- **The corridor and Hbf boards look 90 minutes ahead** (windows -60 to +90 instead of +30). With
+  +30 the router knew only the trains arriving in Nürtingen within about 45 minutes, which was often
+  nothing when leaving the office. This costs about 24 more DB requests a minute (about 95 in all,
+  of 600 allowed). Revert the windows in `config/gleisgeist.yaml` if the archive grows too fast.
+- **Door walks are not run in the search.** The run search starts after the normal door walk; only
+  walks and transfers inside the network are run. Simpler, and you rarely know you have to run
+  before you leave.
 - **Buses are excluded** unless asked for (`--bus`).
 - **Plain timetable data** (no real-time yet) is used but marked, so a plan is available hours ahead.
 

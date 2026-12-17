@@ -30,9 +30,11 @@ collector:
   # Weekday local-time ranges with high-frequency polling: the travel windows plus lead time, and from
   # early afternoon on to watch the evening vehicles coming in (vehicle cycles, A3).
   high_windows: ["05:30-10:30", "13:00-19:30"]
+  # Board windows are 30-minute pages relative to now. The corridor and Hbf look 90 minutes ahead (up to
+  # two hours of trains) so the router knows the trains home before you leave the office.
   db_tiers:
-    corridor: {high: 1m, low: 10m, windows: [-60, -30, 0, 30]}
-    hbf:      {high: 1m, low: 10m, windows: [-60, -30, 0, 30]}
+    corridor: {high: 1m, low: 10m, windows: [-60, -30, 0, 30, 60, 90]}
+    hbf:      {high: 1m, low: 10m, windows: [-60, -30, 0, 30, 60, 90]}
     fullrun:  {high: 3m, low: 15m, windows: [-30, 0]}
   vvs_departures: {high: 1m, low: 10m}
   vvs_disruptions: 5m
@@ -69,6 +71,7 @@ network:
     - {id: klett-hbf-tief, label: "Klett-Passage Stadtbahn to the S-Bahn platform", from: hauptbahnhof-klett, to: stuttgart-hbf-tief, normal: 3m, run: 90s}
     - {id: hbf-tief-hbf, label: "S-Bahn platform to the main station tracks", from: stuttgart-hbf-tief, to: stuttgart-hbf, normal: 5m, run: 3m}
   frequency_links:
-    # The Stadtbahn between Hauptbahnhof and Dobelstraße runs every few minutes on several lines. The
+    # The Stadtbahn between Hauptbahnhof and Dobelstraße or Olgaeck runs every few minutes on several lines. The
     # departure monitor only looks about 20-30 minutes ahead; beyond that the router uses this estimate.
     - {from: hauptbahnhof-klett, to: dobelstrasse, ride: 6m, headway: 5m, label: Stadtbahn}
+    - {from: hauptbahnhof-klett, to: olgaeck, ride: 5m, headway: 4m, label: Stadtbahn}

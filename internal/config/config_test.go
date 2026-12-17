@@ -111,7 +111,7 @@ func TestHighWindows(t *testing.T) {
 			t.Errorf("IsHigh(%v) = %v", tc.t, got)
 		}
 	}
-	if len(c.Collector.DBTiers["corridor"].Windows) != 4 {
+	if len(c.Collector.DBTiers["corridor"].Windows) != 6 {
 		t.Errorf("corridor windows = %v", c.Collector.DBTiers["corridor"].Windows)
 	}
 }
@@ -132,6 +132,20 @@ func TestProfileDefaultsAndWindows(t *testing.T) {
 	}
 	if _, err := LoadProfile("../../config/profile.example.yaml"); err != nil {
 		t.Errorf("example profile invalid: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "profile.yaml")
+	if err := os.WriteFile(path, []byte("home: a\nwork: b\nwalk_to_platform: {a: 10m, c: 4m}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err = LoadProfile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.WorkLeave != "b" {
+		t.Errorf("work_leave defaults to work, got %q", p.WorkLeave)
+	}
+	if p.Door("a") != "home" || p.Door("b") != "office" || p.Door("x") != "" {
+		t.Error("doors")
 	}
 }
 

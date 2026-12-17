@@ -19,6 +19,10 @@ type Option struct {
 	SpareMin int `json:"spare_min"`
 	// Best marks the earliest arrival among the options.
 	Best bool `json:"best"`
+	// LeaveDoor is when to leave the door (home or office), or where you are: LeaveAt minus the walk to
+	// the platform. DoorArr is the arrival at the door at the destination, when a door walk is known.
+	LeaveDoor time.Time  `json:"leave_door"`
+	DoorArr   *time.Time `json:"door_arr,omitempty"`
 }
 
 // Judge assigns verdicts. walk is the time from where you are to the platform of the first departure.
@@ -33,7 +37,7 @@ func Judge(routes []*Route, now time.Time, walk time.Duration, dominated int) []
 	}
 	for i, r := range routes {
 		spare := r.LeaveAt.Add(-walk).Sub(now)
-		o := Option{Route: *r, SpareMin: int(spare.Truncate(time.Minute) / time.Minute)}
+		o := Option{Route: *r, SpareMin: int(spare.Truncate(time.Minute) / time.Minute), LeaveDoor: r.LeaveAt.Add(-walk)}
 		switch {
 		case spare < -time.Minute:
 			o.Verdict = VerdictMissed

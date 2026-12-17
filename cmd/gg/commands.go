@@ -241,6 +241,7 @@ func cmdStations(ctx context.Context, c *client) error {
 			Tiers     []string
 		} `json:"stations"`
 		Home, Work string
+		WorkLeave  string `json:"work_leave"`
 	}
 	if err := c.get(ctx, "/stations", &r); err != nil {
 		return err
@@ -252,7 +253,12 @@ func cmdStations(ctx context.Context, c *client) error {
 		case r.Home:
 			mark = "home"
 		case r.Work:
-			mark = "work"
+			mark = "work (arrive)"
+			if r.WorkLeave == r.Work {
+				mark = "work"
+			}
+		case r.WorkLeave:
+			mark = "work (leave)"
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", s.Key, s.Name, strings.Join(s.Tiers, ","), mark)
 	}

@@ -32,7 +32,7 @@ import (
 func services(cfg *config.Config, profile *config.Profile, pool *pgxpool.Pool, bus *events.Bus,
 	col *collector.Collector, st []stations.Info) []func(context.Context) error {
 	an := &analyze.Analyzer{Pool: pool, Config: cfg, Profile: profile, Bus: bus}
-	ws := &walks.Store{Net: cfg.Network, Pool: pool}
+	ws := &walks.Store{Net: cfg.Network, Doors: walks.DoorsFromProfile(profile), Pool: pool}
 	planner := &plan.Planner{Config: cfg, Profile: profile, Stations: st, Walks: ws}
 	srv := &api.Server{Pool: pool, Config: cfg, Profile: profile, Analyzer: an, Collector: col, Planner: planner,
 		Walks: ws, Bus: bus, Stations: st, Version: version}

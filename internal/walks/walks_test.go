@@ -24,7 +24,7 @@ var net = config.Network{
 }
 
 func TestTransferSpecificity(t *testing.T) {
-	s := NewSet(net, nil)
+	s := NewSet(net, nil, nil)
 	cases := []struct {
 		pace         router.Pace
 		st, arr, dep string
@@ -50,7 +50,7 @@ func TestTransferSpecificity(t *testing.T) {
 
 func TestMeasurementsReplaceEstimates(t *testing.T) {
 	normal, run := 380, 500 // a slow run gets capped at the walking time
-	s := NewSet(net, map[string]Measured{"klett-hbf": {NormalS: &normal, NormalCount: 2, RunS: &run, RunCount: 1}})
+	s := NewSet(net, nil, map[string]Measured{"klett-hbf": {NormalS: &normal, NormalCount: 2, RunS: &run, RunCount: 1}})
 	links := s.Links()
 	if len(links) != 1 || links[0].Duration != 380*time.Second || links[0].RunDuration != 380*time.Second {
 		t.Fatalf("links %+v", links)
@@ -65,5 +65,28 @@ func TestMeasurementsReplaceEstimates(t *testing.T) {
 func TestMedian(t *testing.T) {
 	if Median([]int{90, 30, 60}) != 60 || Median([]int{40, 30, 61, 90}) != 51 {
 		t.Error("median")
+	}
+}
+
+func TestDoorWalks(t *testing.T) {
+	p := &config.Profile{Home: "home-st", Work: "work-in", WorkLeave: "work-out", WalkToPlatform: map[string]config.Duration{
+		"home-st": config.Duration(10 * time.Minute), "work-out": config.Duration(5 * time.Minute)}}
+	doors := DoorsFromProfile(p)
+	if len(doors) != 2 || doors[0].ID != "door-home-st" || doors[1].ID != "door-work-out" {
+		t.Fatalf("doors %+v", doors)
+	}
+	measured := 330
+	s := NewSet(net, doors, map[string]Measured{"door-work-out": {NormalS: &measured, NormalCount: 1}})
+	if d, ok := s.Door("home-st"); !ok || d != 10*time.Minute {
+		t.Errorf("home door %v %v", d, ok)
+	}
+	if d, ok := s.Door("work-out"); !ok || d != 330*time.Second {
+		t.Errorf("office door %v %v", d, ok)
+	}
+	if _, ok := s.Door("work-in"); ok {
+		t.Error("no door walk configured for work-in")
+	}
+	if !s.Has("door-home-st") {
+		t.Error("door walks are measurable")
 	}
 }

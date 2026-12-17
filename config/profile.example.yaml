@@ -2,9 +2,12 @@
 # Everything personal lives here, never in the public repository.
 
 home: nuertingen          # station key of the home station
-work: dobelstrasse        # station key of the work stop
+work: dobelstrasse        # stop you arrive at on the way to work
+work_leave: dobelstrasse  # stop you leave from on the way home (default: work)
 
-# Walking time from the door to the platform, per station key.
+# Walking time between your door (home or office) and the platform, per station key, used in both
+# directions. These are estimates: measure them as walks "door-<station key>" (gg walks, or the Walks
+# page of the web UI) and the measurements replace them.
 walk_to_platform:
   nuertingen: 10m
   dobelstrasse: 5m

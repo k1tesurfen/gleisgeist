@@ -58,6 +58,9 @@ func renderPlan(p *plan, now time.Time, compact bool) string {
 		default:
 			leave = fmt.Sprintf("leave in %d min", o.SpareMin)
 		}
+		if p.DoorFrom != "" && o.SpareMin > 0 {
+			leave += " (" + p.DoorFrom + " " + o.LeaveDoor.Local().Format("15:04") + ")"
+		}
 		flags := []string{}
 		if o.Pace == "run" {
 			flags = append(flags, style("only if you run", "yellow"))
@@ -71,10 +74,17 @@ func renderPlan(p *plan, now time.Time, compact bool) string {
 		if o.Estimate {
 			flags = append(flags, "tram estimated")
 		}
+		arrive := o.Arr.Local().Format("15:04")
+		if o.DoorArr != nil {
+			arrive += " (" + p.DoorTo + " " + o.DoorArr.Local().Format("15:04") + ")"
+		}
 		fmt.Fprintf(&b, "  %s  %-16s arrive %s  %d transfer(s)  %s\n", style(fmt.Sprintf("%-6s", o.Verdict), verdictColor[o.Verdict]),
-			leave, o.Arr.Local().Format("15:04"), o.Transfers, strings.Join(flags, ", "))
+			leave, arrive, o.Transfers, strings.Join(flags, ", "))
 		if compact {
 			continue
+		}
+		if p.DoorFrom != "" && p.WalkS > 0 {
+			fmt.Fprintf(&b, "          %s walk   %s -> %s (%s)\n", o.LeaveDoor.Local().Format("15:04"), p.DoorFrom, p.From, mss(p.WalkS))
 		}
 		for _, l := range o.Legs {
 			switch l.Kind {
@@ -112,6 +122,10 @@ func renderPlan(p *plan, now time.Time, compact bool) string {
 				fmt.Fprintf(&b, "          %s %-6s %s -> %s, about %s (estimate)\n", l.Dep.Local().Format("15:04"), l.Label, l.From, l.To,
 					l.Arr.Local().Format("15:04"))
 			}
+		}
+		if o.DoorArr != nil {
+			fmt.Fprintf(&b, "          %s walk   %s -> %s (%s), there at %s\n", o.Arr.Local().Format("15:04"), p.To, p.DoorTo,
+				mss(p.WalkAfter), o.DoorArr.Local().Format("15:04"))
 		}
 	}
 	if p.Dominated > 0 {
